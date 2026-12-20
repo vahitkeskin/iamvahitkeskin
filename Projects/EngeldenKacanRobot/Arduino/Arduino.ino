@@ -134,7 +134,7 @@ void executeCommand(String cmd) {
     if (cmd.length() == 0) return;
     cmd.toUpperCase();
 
-    if (cmd == "STOP" || cmd == "EMERGENCY") {
+    if (cmd == "STOP" || cmd == "EMERGENCY" || cmd == "ESTOP") {
         currentState = STATE_STOPPED;
         motors.stop();
         publishTelemetry();
@@ -175,7 +175,7 @@ void executeCommand(String cmd) {
         targetAngle = constrain(targetAngle, 0, 180);
         scanner.setAngle(targetAngle);
         publishTelemetry();
-    } else if (cmd.startsWith("BUZZER")) {
+    } else if (cmd.startsWith("BUZZER") || cmd.startsWith("HORN")) {
         digitalWrite(PIN_BUZZER, HIGH);
         delay(150);
         digitalWrite(PIN_BUZZER, LOW);
