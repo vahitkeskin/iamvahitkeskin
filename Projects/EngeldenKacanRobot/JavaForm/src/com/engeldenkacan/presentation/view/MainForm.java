@@ -525,7 +525,7 @@ public class MainForm extends JFrame {
         JPanel rowRobotIp = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         rowRobotIp.setOpaque(false);
         rowRobotIp.add(new JLabel("Robot Adresi:"));
-        JTextField txtWifiTarget = new JTextField("192.168.1.103:8080", 14);
+        JTextField txtWifiTarget = new JTextField("192.168.1.101:8080", 14);
         JButton btnConnectWifi = new JButton("Bağlan");
         styleButton(btnConnectWifi, new Color(37, 99, 235), Color.WHITE);
         btnConnectWifi.addActionListener(e -> {
@@ -545,10 +545,10 @@ public class MainForm extends JFrame {
         JPanel rowSsidPass = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         rowSsidPass.setOpaque(false);
         rowSsidPass.add(new JLabel("Ağ (SSID):"));
-        JTextField txtSsid = new JTextField("FiberHGW_TP2BA8", 12);
+        JTextField txtSsid = new JTextField("", 12);
         rowSsidPass.add(txtSsid);
         rowSsidPass.add(new JLabel("Şifre:"));
-        JPasswordField txtPass = new JPasswordField("qdXuk7jfzgP4", 10);
+        JPasswordField txtPass = new JPasswordField("", 10);
         rowSsidPass.add(txtPass);
 
         JButton btnSendWifi = new JButton(Strings.btnSendWifiConfig());
