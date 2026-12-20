@@ -1,85 +1,147 @@
 /**
  * @file esp_wifi_bridge.ino
- * @brief EK ROBOT - Yüksek Performanslı Wi-Fi <-> UART Seri Haberleşme Köprüsü
- * @author Vahit Keskin
+ * @brief EK ROBOT - Wi-Fi <-> UART köprüsü
  *
- * ESP32 Wi-Fi Köprüsü (I2C YOK - Doğrudan Güvenilir UART Seri Haberleşme)
+ * [Android / iOS / Desktop / JavaForm]
+ *        <-> Wi-Fi TCP 8080  veya USB seri
+ *   [ ESP32 ]
+ *        <-> UART 115200 (GPIO21 RX, GPIO22 TX)
+ * [ Arduino Uno ]
  *
- * Mimari:
- * [Mobil KMP / Masaüstü JavaForm] 
- *        ↕ Wi-Fi TCP Socket (Port 8080)
- *   [ ESP32 Köprü ]
- *        ↕ Seri Port (UART - RX/TX)
- * [ Arduino Uno Robot Beyni ] (Motorlar, Mesafe Sensörü, Servo, Batarya)
+ * USB veya TCP üzerinden:
+ *   WIFI:SET:<SSID>:<PASS>
+ *   WIFI:GET
+ *   WIFI:CLEAR
+ * Diğer satırlar Arduino'ya iletilir.
  */
 
 #include <WiFi.h>
+#include <Preferences.h>
 
-// ==========================================
-// 1. AĞ AYARLARI
-// ==========================================
-const char* STA_SSID = "FiberHGW_TP2BA8";
-const char* STA_PASS = "qdXuk7jfzgP4";
+static const char* AP_SSID = "EKRobot_WiFi";
+static const char* AP_PASS = "12345678";
+static const int TCP_PORT = 8080;
 
-const char* AP_SSID  = "EKRobot_WiFi";
-const char* AP_PASS  = "12345678";
-const int   TCP_PORT = 8080;
+static const int ESP_RX_PIN = 21;
+static const int ESP_TX_PIN = 22;
+static const uint32_t UART_BAUD_RATE = 115200;
+static const uint32_t WIFI_CONNECT_TIMEOUT_MS = 15000;
 
 WiFiServer tcpServer(TCP_PORT);
 WiFiClient connectedClients[4];
-
-// UART Pin Tanımları (Arduino Uno ile bağlantı)
-// Varsayılan: ESP32 Pin 21 (RX) <--- Arduino TX
-//             ESP32 Pin 22 (TX) ---> Arduino RX
-#define ESP_RX_PIN 21
-#define ESP_TX_PIN 22
-#define UART_BAUD_RATE 115200
-
-// İkincil Donanımsal Seri Port (Serial2)
 HardwareSerial RobotSerial(2);
+Preferences prefs;
 
-// Telemetri Önbelleği
-String lastTelemetryJson = "{\"front\":400,\"angle\":90,\"state\":0,\"left\":400,\"right\":400,\"vbat\":7.84,\"bat\":85,\"chg\":0}";
+String staSsid;
+String staPass;
+String lastTelemetryJson;
 unsigned long lastPacketTime = 0;
 uint32_t packetCount = 0;
+bool tcpStarted = false;
 
-void setup() {
-    // 1. USB Hata Ayıklama Seri Portu
-    Serial.begin(115200);
-    delay(200);
-    Serial.println("\n==========================================");
-    Serial.println("  🤖 EK ROBOT - WI-FI <-> SERIAL BRIDGE   ");
-    Serial.println("==========================================");
-
-    // 2. Arduino Uno ile UART Bağlantısını Başlat
-    RobotSerial.begin(UART_BAUD_RATE, SERIAL_8N1, ESP_RX_PIN, ESP_TX_PIN);
-    Serial.printf("[Robot UART] Serial2 başlatıldı: RX=Pin %d, TX=Pin %d (%d baud)\n", ESP_RX_PIN, ESP_TX_PIN, UART_BAUD_RATE);
-
-    // 3. Wi-Fi İstasyon (STA) Modunda Bağlan
-    Serial.printf("[Wi-Fi STA] '%s' ağına bağlanılıyor...", STA_SSID);
-    WiFi.mode(WIFI_STA);
-    WiFi.begin(STA_SSID, STA_PASS);
-
-    int attempts = 0;
-    while (WiFi.status() != WL_CONNECTED && attempts < 20) {
-        delay(500);
-        Serial.print(".");
-        attempts++;
+String jsonEscape(const String& in) {
+    String out;
+    out.reserve(in.length() + 4);
+    for (size_t i = 0; i < in.length(); i++) {
+        char c = in[i];
+        if (c == '"' || c == '\\') out += '\\';
+        out += c;
     }
+    return out;
+}
 
-    if (WiFi.status() == WL_CONNECTED) {
-        Serial.printf("\n[Wi-Fi STA] Bağlandı! Robot IP: %s\n", WiFi.localIP().toString().c_str());
-    } else {
-        Serial.println("\n[Wi-Fi STA] Bağlantı kurulamadı. Access Point (AP) moduna geçiliyor...");
-        WiFi.mode(WIFI_AP);
-        WiFi.softAP(AP_SSID, AP_PASS);
-        Serial.printf("[Wi-Fi AP] Hotspot Başlatıldı! SSID: %s | IP: %s\n", AP_SSID, WiFi.softAPIP().toString().c_str());
+String currentIp() {
+    if (WiFi.status() == WL_CONNECTED) return WiFi.localIP().toString();
+    return WiFi.softAPIP().toString();
+}
+
+String wifiStatusJson() {
+    bool sta = WiFi.status() == WL_CONNECTED;
+    String ssid = sta ? WiFi.SSID() : String(AP_SSID);
+    int rssi = sta ? WiFi.RSSI() : 0;
+    String json = "{\"wifi_status\":\"";
+    json += sta ? "CONNECTED" : "AP_MODE";
+    json += "\",\"ssid\":\"" + jsonEscape(ssid) + "\"";
+    json += ",\"ip\":\"" + currentIp() + "\"";
+    json += ",\"port\":8080";
+    json += ",\"rssi\":" + String(rssi);
+    json += ",\"robot_packets\":" + String(packetCount);
+    json += ",\"robot_age_ms\":" + String(lastPacketTime > 0 ? (millis() - lastPacketTime) : 99999);
+    json += "}";
+    return json;
+}
+
+void loadCredentials() {
+    prefs.begin("ekrobot", true);
+    staSsid = prefs.getString("ssid", "");
+    staPass = prefs.getString("pass", "");
+    prefs.end();
+}
+
+void saveCredentials(const String& ssid, const String& pass) {
+    prefs.begin("ekrobot", false);
+    prefs.putString("ssid", ssid);
+    prefs.putString("pass", pass);
+    prefs.end();
+    staSsid = ssid;
+    staPass = pass;
+}
+
+void clearCredentials() {
+    prefs.begin("ekrobot", false);
+    prefs.clear();
+    prefs.end();
+    staSsid = "";
+    staPass = "";
+}
+
+void startTcpServer() {
+    if (tcpStarted) {
+        tcpServer.stop();
+        delay(50);
     }
-
-    // 4. TCP Sunucusunu Başlat
     tcpServer.begin();
     tcpServer.setNoDelay(true);
-    Serial.printf("[TCP Server] Port %d üzerinde dinlemede (KMP & JavaForm hazır)...\n", TCP_PORT);
+    tcpStarted = true;
+    Serial.printf("[TCP] Port %d dinlemede. IP: %s\n", TCP_PORT, currentIp().c_str());
+}
+
+bool connectSta(const String& ssid, const String& pass) {
+    if (ssid.length() == 0) return false;
+
+    Serial.printf("[Wi-Fi STA] '%s' agina baglaniliyor...\n", ssid.c_str());
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(ssid.c_str(), pass.c_str());
+
+    unsigned long start = millis();
+    while (WiFi.status() != WL_CONNECTED && (millis() - start) < WIFI_CONNECT_TIMEOUT_MS) {
+        delay(250);
+        Serial.print(".");
+    }
+    Serial.println();
+
+    if (WiFi.status() == WL_CONNECTED) {
+        Serial.printf("[Wi-Fi STA] Baglandi. IP: %s\n", WiFi.localIP().toString().c_str());
+        return true;
+    }
+
+    Serial.println("[Wi-Fi STA] Baglanti kurulamadi.");
+    return false;
+}
+
+void startAp() {
+    WiFi.mode(WIFI_AP);
+    WiFi.softAP(AP_SSID, AP_PASS);
+    Serial.printf("[Wi-Fi AP] SSID: %s  IP: %s\n", AP_SSID, WiFi.softAPIP().toString().c_str());
+}
+
+void bringUpNetwork() {
+    if (connectSta(staSsid, staPass)) {
+        startTcpServer();
+        return;
+    }
+    startAp();
+    startTcpServer();
 }
 
 void broadcastToClients(const String& data) {
@@ -90,76 +152,137 @@ void broadcastToClients(const String& data) {
     }
 }
 
+void replyTo(WiFiClient* client, const String& data) {
+    if (client && client->connected()) {
+        client->println(data);
+    } else {
+        Serial.println(data);
+    }
+}
+
+String mapRobotCommand(String cmd) {
+    String upper = cmd;
+    upper.toUpperCase();
+    if (upper == "HORN") return "BUZZER";
+    if (upper == "ESTOP" || upper == "EMERGENCY") return "STOP";
+    return cmd;
+}
+
+void applyWifiSet(const String& payload, WiFiClient* client) {
+    int split = payload.indexOf(':');
+    String newSsid = split >= 0 ? payload.substring(0, split) : payload;
+    String newPass = split >= 0 ? payload.substring(split + 1) : "";
+    newSsid.trim();
+    newPass.trim();
+
+    if (newSsid.length() == 0) {
+        replyTo(client, "{\"wifi_status\":\"FAILED\",\"reason\":\"EMPTY_SSID\"}");
+        return;
+    }
+
+    Serial.printf("[Wi-Fi Config] SSID='%s'\n", newSsid.c_str());
+    replyTo(client, "{\"wifi_status\":\"CONNECTING\",\"ssid\":\"" + jsonEscape(newSsid) + "\"}");
+
+    saveCredentials(newSsid, newPass);
+    WiFi.disconnect(true);
+    delay(200);
+
+    if (connectSta(staSsid, staPass)) {
+        startTcpServer();
+        String ok = wifiStatusJson();
+        broadcastToClients(ok);
+        Serial.println(ok);
+    } else {
+        startAp();
+        startTcpServer();
+        String fail = "{\"wifi_status\":\"FAILED\",\"ssid\":\"" + jsonEscape(newSsid) + "\",\"ip\":\"" + currentIp() + "\"}";
+        broadcastToClients(fail);
+        Serial.println(fail);
+    }
+}
+
+void handleCommand(String cmd, WiFiClient* client) {
+    cmd.trim();
+    if (cmd.length() == 0) return;
+
+    String upper = cmd;
+    upper.toUpperCase();
+
+    if (upper.startsWith("WIFI:SET:")) {
+        applyWifiSet(cmd.substring(9), client);
+        return;
+    }
+    if (upper == "WIFI:GET" || upper == "WIFI:STATUS") {
+        replyTo(client, wifiStatusJson());
+        return;
+    }
+    if (upper == "WIFI:CLEAR") {
+        clearCredentials();
+        WiFi.disconnect(true);
+        delay(150);
+        startAp();
+        startTcpServer();
+        replyTo(client, wifiStatusJson());
+        return;
+    }
+
+    String robotCmd = mapRobotCommand(cmd);
+    RobotSerial.println(robotCmd);
+    Serial.printf("[Kopru -> Robot] %s\n", robotCmd.c_str());
+}
+
+void setup() {
+    Serial.begin(115200);
+    delay(300);
+    Serial.println("\n==========================================");
+    Serial.println("  EK ROBOT - WI-FI <-> UART BRIDGE");
+    Serial.println("==========================================");
+
+    RobotSerial.begin(UART_BAUD_RATE, SERIAL_8N1, ESP_RX_PIN, ESP_TX_PIN);
+    Serial.printf("[Robot UART] RX=GPIO%d TX=GPIO%d baud=%lu\n", ESP_RX_PIN, ESP_TX_PIN, UART_BAUD_RATE);
+
+    loadCredentials();
+    if (staSsid.length() > 0) {
+        Serial.printf("[NVS] Kayitli ag: %s\n", staSsid.c_str());
+    } else {
+        Serial.println("[NVS] Kayitli Wi-Fi yok. USB veya AP uzerinden WIFI:SET bekleniyor.");
+    }
+
+    bringUpNetwork();
+    Serial.println("[Hazir] WIFI:SET:<SSID>:<SIFRE>  |  WIFI:GET");
+}
+
 void loop() {
-    // 1. Yeni Wi-Fi İstemcilerini Kabul Et
     if (tcpServer.hasClient()) {
         WiFiClient newClient = tcpServer.available();
         bool accepted = false;
         for (int i = 0; i < 4; i++) {
             if (!connectedClients[i] || !connectedClients[i].connected()) {
                 connectedClients[i] = newClient;
-                Serial.printf("[Wi-Fi TCP] İstemci #%d bağlandı: %s\n", i, newClient.remoteIP().toString().c_str());
-                // Bağlanır bağlanmaz son telemetriyi gönder
-                connectedClients[i].println(lastTelemetryJson);
+                connectedClients[i].println(wifiStatusJson());
+                if (lastTelemetryJson.length() > 0 && lastPacketTime > 0 && (millis() - lastPacketTime) < 2000) {
+                    connectedClients[i].println(lastTelemetryJson);
+                }
                 accepted = true;
                 break;
             }
         }
-        if (!accepted) {
-            newClient.stop();
-        }
+        if (!accepted) newClient.stop();
     }
 
-    // 2. Wi-Fi İstemcilerinden Gelen Kumanda Komutlarını Oku -> Arduino'ya İlet
     for (int i = 0; i < 4; i++) {
         if (connectedClients[i] && connectedClients[i].connected()) {
             while (connectedClients[i].available()) {
                 String cmd = connectedClients[i].readStringUntil('\n');
-                cmd.trim();
-                if (cmd.length() > 0) {
-                    Serial.printf("[Wi-Fi -> Robot] Komut: %s\n", cmd.c_str());
-                    if (cmd.startsWith("WIFI:SET:")) {
-                        // Format: WIFI:SET:<SSID>:<PASS>
-                        int firstColon = cmd.indexOf(':', 9);
-                        String newSsid = (firstColon > 0) ? cmd.substring(9, firstColon) : cmd.substring(9);
-                        String newPass = (firstColon > 0) ? cmd.substring(firstColon + 1) : "";
-                        Serial.printf("[Wi-Fi Config] Yeni ağ ayarları alındı: SSID='%s'\n", newSsid.c_str());
-                        broadcastToClients("{\"wifi_status\":\"CONNECTING\",\"ssid\":\"" + newSsid + "\"}");
-                        WiFi.disconnect();
-                        delay(200);
-                        WiFi.begin(newSsid.c_str(), newPass.c_str());
-                        int att = 0;
-                        while (WiFi.status() != WL_CONNECTED && att < 20) {
-                            delay(500);
-                            att++;
-                        }
-                        if (WiFi.status() == WL_CONNECTED) {
-                            String newIp = WiFi.localIP().toString();
-                            broadcastToClients("{\"wifi_status\":\"CONNECTED\",\"ssid\":\"" + newSsid + "\",\"ip\":\"" + newIp + "\"}");
-                            Serial.printf("[Wi-Fi Config] Yeni ağa başarıyla bağlandı: %s\n", newIp.c_str());
-                        } else {
-                            broadcastToClients("{\"wifi_status\":\"FAILED\",\"ssid\":\"" + newSsid + "\"}");
-                            WiFi.begin(STA_SSID, STA_PASS); // Eski ağa geri dön
-                        }
-                    } else if (cmd == "WIFI:GET" || cmd == "WIFI:STATUS") {
-                        String currentSsid = (WiFi.status() == WL_CONNECTED) ? WiFi.SSID() : AP_SSID;
-                        String currentIp = (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString() : WiFi.softAPIP().toString();
-                        int rssi = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : 0;
-                        String wifiJson = "{\"wifi_status\":\"" + String((WiFi.status() == WL_CONNECTED) ? "CONNECTED" : "AP_MODE") + "\",\"ssid\":\"" + currentSsid + "\",\"ip\":\"" + currentIp + "\",\"port\":8080,\"rssi\":" + String(rssi) + "}";
-                        connectedClients[i].println(wifiJson);
-                    } else {
-                        RobotSerial.println(cmd); // Arduino Uno'ya UART üzerinden ilet
-                    }
-                }
+                handleCommand(cmd, &connectedClients[i]);
             }
         }
     }
 
-    // 3. Arduino'dan Gelen Telemetriyi Oku (RobotSerial) -> Wi-Fi İstemcilerine Yayınla
     while (RobotSerial.available()) {
         String line = RobotSerial.readStringUntil('\n');
         line.trim();
-        if (line.length() > 0 && line.startsWith("{") && line.endsWith("}")) {
+        if (line.startsWith("{") && line.endsWith("}") && line.indexOf("\"front\"") >= 0) {
             lastTelemetryJson = line;
             lastPacketTime = millis();
             packetCount++;
@@ -167,16 +290,11 @@ void loop() {
         }
     }
 
-    // 4. USB Seri Portundan da Komut Alabilme (Hata Ayıklama & Köprüleme)
     while (Serial.available()) {
         String usbCmd = Serial.readStringUntil('\n');
-        usbCmd.trim();
-        if (usbCmd.length() > 0) {
-            RobotSerial.println(usbCmd);
-        }
+        handleCommand(usbCmd, nullptr);
     }
 
-    // 5. Periyodik Durum Bilgisi (Her 3 saniyede bir USB monitörüne)
     static unsigned long lastStatusPrint = 0;
     if (millis() - lastStatusPrint >= 3000) {
         lastStatusPrint = millis();
@@ -184,9 +302,9 @@ void loop() {
         for (int i = 0; i < 4; i++) {
             if (connectedClients[i] && connectedClients[i].connected()) activeClients++;
         }
-        Serial.printf("[Bridge Status] Wi-Fi: %s (%s) | İstemciler: %d | Paketler: %u | Son Veri: %lu ms önce\n",
+        Serial.printf("[Bridge Status] Wi-Fi: %s (%s) | Istemciler: %d | Paketler: %u | Son Veri: %lu ms once\n",
             (WiFi.status() == WL_CONNECTED) ? "STA" : "AP",
-            (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString().c_str() : WiFi.softAPIP().toString().c_str(),
+            currentIp().c_str(),
             activeClients,
             packetCount,
             (lastPacketTime > 0) ? (millis() - lastPacketTime) : 99999);
