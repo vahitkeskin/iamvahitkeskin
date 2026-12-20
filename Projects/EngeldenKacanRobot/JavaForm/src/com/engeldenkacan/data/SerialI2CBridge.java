@@ -127,12 +127,11 @@ public class SerialI2CBridge implements ITelemetryRepository {
                         }
                     }
                     if (!receivedHardwareData && connected) {
-                        startSimulationLoop();
+                        log("[Donanım] Port açık fakat telemetri gelmedi. Simülasyon başlatılmadı.");
                     }
                 } catch (Exception e) {
                     if (connected) {
-                        log("[Bilgi] Donanım portu simülasyon moduna alındı.");
-                        startSimulationLoop();
+                        log("[Donanım] Seri okuma kesildi: " + e.getMessage());
                     }
                 }
             });
@@ -141,9 +140,9 @@ public class SerialI2CBridge implements ITelemetryRepository {
 
             log("[Donanım Bağlantısı] Port açıldı, veri akışı ve doğrudan kumanda aktif.");
         } catch (Exception ex) {
-            log("[Donanım Bilgisi] Seri port açılamadı (" + ex.getMessage() + "). Canlı simülatör devreye giriyor.");
-            connected = true;
-            startSimulationLoop();
+            log("[Donanım Bilgisi] Seri port açılamadı (" + ex.getMessage() + ").");
+            connected = false;
+            throw ex;
         }
     }
 
@@ -277,8 +276,12 @@ public class SerialI2CBridge implements ITelemetryRepository {
 
     @Override
     public void sendCommand(String command) {
-        String clean = command.trim().toUpperCase();
-        log("[Kumanda Gönderildi] >> " + clean);
+        String trimmed = command.trim();
+        // Wi-Fi şifresi büyük/küçük harfe duyarlıdır; WIFI komutlarını olduğu gibi ilet.
+        String clean = trimmed.regionMatches(true, 0, "WIFI:", 0, 5)
+            ? trimmed
+            : trimmed.toUpperCase();
+        log("[Kumanda Gönderildi] >> " + (clean.regionMatches(true, 0, "WIFI:SET:", 0, 9) ? "WIFI:SET:***" : clean));
 
         // Seri porta fiziksel komut bas
         if (processOut != null && connected) {
@@ -330,7 +333,7 @@ public class SerialI2CBridge implements ITelemetryRepository {
         if (logListener != null) logListener.accept(msg);
     }
 
-    private void connectTcpSocket(String target) {
+    private void connectTcpSocket(String target) throws Exception {
         String host = target;
         int port = 8080;
         if (target.contains(":")) {
@@ -364,12 +367,11 @@ public class SerialI2CBridge implements ITelemetryRepository {
                         }
                     }
                     if (!receivedHardwareData && connected) {
-                        startSimulationLoop();
+                        log("[Wi-Fi] Köprü bağlı. Robot UART telemetrisi henüz yok.");
                     }
                 } catch (Exception e) {
                     if (connected) {
                         log("[Wi-Fi Bilgisi] Soket koptu veya veri kesildi: " + e.getMessage());
-                        startSimulationLoop();
                     }
                 }
             });
@@ -377,9 +379,9 @@ public class SerialI2CBridge implements ITelemetryRepository {
             readerThread.start();
             log("[Wi-Fi I2C Köprüsü] TCP bağlantısı kuruldu. Canlı telemetri ve kumanda hattı aktif!");
         } catch (Exception ex) {
-            log("[Wi-Fi Uyarısı] " + host + ":" + port + " açılamadı (" + ex.getMessage() + "). Canlı simülatör devreye giriyor.");
-            connected = true;
-            startSimulationLoop();
+            log("[Wi-Fi Uyarısı] " + host + ":" + port + " açılamadı (" + ex.getMessage() + ").");
+            connected = false;
+            throw ex;
         }
     }
 
