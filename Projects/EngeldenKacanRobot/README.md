@@ -1,4 +1,4 @@
-# 🤖 Engelden Kaçan Robot - Çoklu Platform ve I2C Telemetri Sistemi
+# 🤖 Engelden Kaçan Robot - UART ve ESP32 Wi-Fi Telemetri Sistemi
 
 Bu proje, otonom engelden kaçan robotun gömülü yazılımını, Windows, macOS ve Linux uyumlu masaüstü Java Form kontrol arayüzünü ve Android Studio Kotlin Multiplatform (KMP) mobil uygulamasını **Clean Architecture** prensiplerine uygun olarak bir araya getiren kurumsal bir mimaridir.
 
@@ -25,10 +25,11 @@ Uygulama çalışma anında tek tıkla anlık olarak arayüz temasını ve dilin
 ```
 EngeldenKacanRobot/
 ├── 📁 Arduino/                     # Mikrodenetleyici Gömülü Yazılımı (C++/Wire.h)
-│   ├── Arduino.ino                 # Ana döngü, FSM ve telemetri yayını
+│   ├── Arduino.ino                 # Ana döngü, FSM ve UART JSON telemetri
+│   ├── esp_wifi_bridge/            # ESP32 Wi-Fi <-> UART köprüsü (D21/D22, TCP 8080)
 │   └── src/
 │       ├── Config.h                # Pin, hız ve eşik tanımlamaları
-│       ├── I2CComm.h/cpp           # I2C Slave (0x08) & Register Protokolü
+│       ├── I2CComm.h/cpp           # Eski I2C katmanı (UART hattında kullanılmaz)
 │       ├── DistanceSensor.h/cpp    # HC-SR04 medyan filtreli mesafe ölçümü
 │       ├── MotorDriver.h/cpp       # L298N H-Köprüsü motor hız/yön sürücüsü
 │       └── ServoScanner.h/cpp      # SG90 servo motor açı ve tarama sürücüsü
@@ -61,10 +62,27 @@ EngeldenKacanRobot/
 │   └── engelden_kacan_robot_ci.yml # Arduino, Java ve KMP otomatik derleme kontrolü
 │
 ├── 📁 docs/                        # 2D Web Tabanlı Simülatör (simulator.html)
-└── 📁 tools/                       # I2C Master tanı ve seri port izleme araçları
+└── 📁 tools/                       # ESP32 Wi-Fi kurulum ve seri port izleme araçları
 ```
 
 ---
+
+## 🔌 Canlı UART ve Wi-Fi Hattı
+
+Sinyal ile doğrulanan bağlantı:
+
+- Sensor Shield **1 / S** → ESP32 **D21** (Arduino TX → ESP32 RX)
+- Sensor Shield **0 / S** → ESP32 **D22** (Arduino RX → ESP32 TX)
+- Sensor Shield **GND** → ESP32 **GND**
+- UART **115200 8N1**, TCP **8080**
+
+Telemetri JSON alanları: `front`, `angle`, `state`, `left`, `right`, `vbat`, `bat`, `chg`.
+Durum kodları: `0` seyir, `1` kaçınma, `2` stop, `3` manuel.
+
+Mobil uygulama ESP32'ye TCP ile bağlanır, `WIFI:SET` ile ağı yazar, `START` / `STOP` / `DRIVE` / `SERVO` ile robotu yönetir ve canlı telemetriyi izler.
+İlk kurulumda telefon `EKRobot_WiFi` ağına bağlanıp `192.168.4.1:8080` kullanır. Ev ağında ESP32 IP'si `WIFI:GET` ile görünür.
+
+ESP32 köprüsü, NVS'te kullanıcı kaydı yoksa yerel `Arduino/esp_wifi_bridge/wifi_sta_defaults.h` dosyasındaki varsayılan STA ağına bağlanır. Bu dosya şifre içerdiği için git'e alınmaz. Sonradan USB, AP veya uygulama üzerinden `WIFI:SET:<SSID>:<SIFRE>` ile ağ değiştirilir; kayıtlı kullanıcı değerleri varsayılanın üzerine yazar. `WIFI:CLEAR` kaydı siler ve kurulum için AP'ye döner.
 
 ## 🚀 Çalıştırma Yönergeleri
 
