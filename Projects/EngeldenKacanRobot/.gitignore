@@ -15,3 +15,6 @@ build/
 .pio/
 .idea/
 *.iml
+
+# Yerel ESP32 STA varsayilanlari (Wi-Fi sifresi icerir)
+Arduino/esp_wifi_bridge/wifi_sta_defaults.h
