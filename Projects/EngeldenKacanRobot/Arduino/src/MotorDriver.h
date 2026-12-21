@@ -16,9 +16,22 @@ public:
     void turnRight(uint8_t speed);
     void stop();
 
+    uint8_t getLeftSpeed() const { return _leftSpeed; }
+    uint8_t getRightSpeed() const { return _rightSpeed; }
+    int8_t getLeftDir() const { return _leftDir; }
+    int8_t getRightDir() const { return _rightDir; }
+
 private:
+    void writeEnable(uint8_t pin, uint8_t speed);
+    void driveLeft(int8_t dir, uint8_t speed);
+    void driveRight(int8_t dir, uint8_t speed);
+
     uint8_t _ena, _in1, _in2;
     uint8_t _in3, _in4, _enb;
+    uint8_t _leftSpeed;
+    uint8_t _rightSpeed;
+    int8_t _leftDir;
+    int8_t _rightDir;
 };
 
 #endif // MOTOR_DRIVER_H
