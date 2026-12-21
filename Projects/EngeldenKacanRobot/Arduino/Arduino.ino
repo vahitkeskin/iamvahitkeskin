@@ -1,14 +1,18 @@
 /**
  * @file Arduino.ino
- * @brief Otonom Engelden Kaçan Robot - I2C & Seri Port Telemetri, Batarya ve Doğrudan Kumanda Firmware
- * @author Vahit Keskin
+ * @brief Otonom Engelden Kaçan Robot - UART JSON telemetri ve kumanda
+ *
+ * ESP32 köprüsü:
+ *   Arduino pin 1 (TX) -> ESP32 D21 (RX)
+ *   Arduino pin 0 (RX) -> ESP32 D22 (TX)
+ *   GND -> GND
+ * USB Serial ile pin 0/1 paylaşılır. ESP32 bağlıyken Arduino USB'sini çıkarın.
  */
 
 #include "src/Config.h"
 #include "src/DistanceSensor.h"
 #include "src/MotorDriver.h"
 #include "src/ServoScanner.h"
-#include "src/I2CComm.h"
 
 DistanceSensor sensor(PIN_TRIG, PIN_ECHO);
 MotorDriver motors(PIN_ENA, PIN_IN1, PIN_IN2, PIN_IN3, PIN_IN4, PIN_ENB);
@@ -21,7 +25,8 @@ enum RobotState {
     STATE_MANUAL_OVERRIDE = 3
 };
 
-RobotState currentState = STATE_CRUISING;
+// USB Serial acilinca Uno resetlenir. Cruise ile baslamak tekerlekleri surer.
+RobotState currentState = STATE_STOPPED;
 float lastFrontDist = 400.0f;
 float lastLeftDist = 400.0f;
 float lastRightDist = 400.0f;
@@ -30,12 +35,13 @@ int currentBatteryPercent = 85;
 uint8_t isCharging = 0;
 unsigned long lastTelemetryTime = 0;
 unsigned long lastBatteryReadTime = 0;
+unsigned long lastCommandTime = 0;
+uint32_t commandCount = 0;
 
 float readBatteryVoltage() {
     int raw = analogRead(PIN_BATTERY);
     float vPin = (raw / 1023.0f) * 5.0f;
     float vBat = vPin * BATTERY_VOLT_DIV;
-    // Eğer A0 pini boşta veya bağlı değilse nominal 2S Li-Ion değerine (7.84V) ayarla
     if (vBat < 2.0f) return 7.84f;
     return vBat;
 }
@@ -47,21 +53,6 @@ int calculateBatteryPercent(float vBat) {
 }
 
 void publishTelemetry() {
-    uint16_t batMilliVolt = (uint16_t)(currentBatteryVoltage * 1000);
-
-    // I2C Veri Kayıtlarını Güncelle
-    I2CComm::updateTelemetry(
-        (uint16_t)lastFrontDist,
-        scanner.getCurrentAngle(),
-        (uint8_t)currentState,
-        (uint16_t)lastLeftDist,
-        (uint16_t)lastRightDist,
-        batMilliVolt,
-        (uint8_t)currentBatteryPercent,
-        isCharging
-    );
-
-    // Seri Port Üzerinden Yapılandırılmış JSON Telemetri Gönder
     Serial.print(F("{\"front\":"));
     Serial.print((int)lastFrontDist);
     Serial.print(F(",\"angle\":"));
@@ -78,61 +69,50 @@ void publishTelemetry() {
     Serial.print(currentBatteryPercent);
     Serial.print(F(",\"chg\":"));
     Serial.print((int)isCharging);
-    long i2cAge = (I2CComm::getLastActiveTime() > 0) ? (long)(millis() - I2CComm::getLastActiveTime()) : -1;
-    Serial.print(F(",\"i2c\":"));
-    Serial.print(i2cAge);
-    Serial.print(F(",\"i2c_pkts\":"));
-    Serial.print(I2CComm::getPacketCount());
+    long uartAge = (lastCommandTime > 0) ? (long)(millis() - lastCommandTime) : -1;
+    Serial.print(F(",\"uart\":"));
+    Serial.print(uartAge);
+    Serial.print(F(",\"uart_pkts\":"));
+    Serial.print(commandCount);
+    Serial.print(F(",\"ml\":"));
+    Serial.print((int)motors.getLeftSpeed());
+    Serial.print(F(",\"mr\":"));
+    Serial.print((int)motors.getRightSpeed());
+    Serial.print(F(",\"ld\":"));
+    Serial.print((int)motors.getLeftDir());
+    Serial.print(F(",\"rd\":"));
+    Serial.print((int)motors.getRightDir());
+    Serial.print(F(",\"in1\":"));
+    Serial.print(digitalRead(PIN_IN1));
+    Serial.print(F(",\"in2\":"));
+    Serial.print(digitalRead(PIN_IN2));
+    Serial.print(F(",\"in3\":"));
+    Serial.print(digitalRead(PIN_IN3));
+    Serial.print(F(",\"in4\":"));
+    Serial.print(digitalRead(PIN_IN4));
+    Serial.print(F(",\"enb\":"));
+    Serial.print(digitalRead(PIN_ENB));
+    Serial.print(F(",\"ena\":"));
+    Serial.print((int)motors.getLeftSpeed());
+    Serial.print(F(",\"sv\":"));
+    Serial.print(scanner.isAttached() ? 1 : 0);
     Serial.println(F("}"));
 }
 
-void scanI2CBus() {
-    Serial.println(F("[I2C SCANNER] A4 (SDA) & A5 (SCL) I2C veriyolu taranıyor..."));
-    
-    // Hat Fiziksel Elektrik Testi
-    pinMode(A4, INPUT);
-    pinMode(A5, INPUT);
-    delay(10);
-    int rawA4 = analogRead(A4);
-    int rawA5 = analogRead(A5);
-    float vA4 = (rawA4 / 1023.0f) * 5.0f;
-    float vA5 = (rawA5 / 1023.0f) * 5.0f;
-    Serial.print(F("-> [HATTIN GERİLİMİ] SDA (A4): "));
-    Serial.print(vA4, 2);
-    Serial.print(F("V | SCL (A5): "));
-    Serial.print(vA5, 2);
-    Serial.println(F("V"));
-
-    Wire.begin(); // Master modunda tara
-    int count = 0;
-    for (uint8_t addr = 1; addr < 127; addr++) {
-        Wire.beginTransmission(addr);
-        uint8_t err = Wire.endTransmission();
-        if (err == 0) {
-            Serial.print(F("-> I2C Cihazı Bulundu: 0x"));
-            if (addr < 16) Serial.print('0');
-            Serial.println(addr, HEX);
-            count++;
-        }
-    }
-    if (count == 0) {
-        Serial.println(F("-> Uyarı: I2C veriyolunda yanıt veren cihaz bulunamadı."));
-        Serial.println(F("   (Kontrol: ESP32 enerjisi açık mı? 21->A4, 22->A5, GND->GND bağlı mı?)"));
-    } else {
-        Serial.print(F("-> Toplam "));
-        Serial.print(count);
-        Serial.println(F(" I2C cihazı yanıt verdi."));
-    }
-    // Slave moduna geri dön
-    Wire.end();
-    I2CComm::begin(I2C_DEFAULT_SLAVE_ADDR);
-    I2CComm::setCommandHandler(executeCommand);
+void scanUartLink() {
+    Serial.println(F("[UART] Arduino pin 1 TX -> ESP32 D21 RX"));
+    Serial.println(F("[UART] Arduino pin 0 RX -> ESP32 D22 TX"));
+    Serial.println(F("[UART] GND -> GND, 115200 8N1"));
+    Serial.print(F("[UART] Komut sayisi: "));
+    Serial.println(commandCount);
 }
 
 void executeCommand(String cmd) {
     cmd.trim();
     if (cmd.length() == 0) return;
     cmd.toUpperCase();
+    lastCommandTime = millis();
+    commandCount++;
 
     if (cmd == "STOP" || cmd == "EMERGENCY" || cmd == "ESTOP") {
         currentState = STATE_STOPPED;
@@ -148,7 +128,6 @@ void executeCommand(String cmd) {
         publishTelemetry();
     } else if (cmd.startsWith("DRIVE:")) {
         currentState = STATE_MANUAL_OVERRIDE;
-        // Format: DRIVE:FWD:180 / DRIVE:REV:160 / DRIVE:LEFT:180 / DRIVE:RIGHT:180 / DRIVE:STOP
         int firstColon = cmd.indexOf(':');
         int secondColon = cmd.indexOf(':', firstColon + 1);
         String dir = (secondColon > 0) ? cmd.substring(firstColon + 1, secondColon) : cmd.substring(firstColon + 1);
@@ -179,28 +158,10 @@ void executeCommand(String cmd) {
         digitalWrite(PIN_BUZZER, HIGH);
         delay(150);
         digitalWrite(PIN_BUZZER, LOW);
-    } else if (cmd == "TEST:PINS" || cmd == "PINS") {
-        Wire.end();
-        Serial.println(F("[PIN TEST] A4=LOW, A5=HIGH..."));
-        pinMode(A4, OUTPUT);
-        pinMode(A5, OUTPUT);
-        digitalWrite(A4, LOW);
-        digitalWrite(A5, HIGH);
-        delay(2000);
-        Serial.println(F("[PIN TEST] A4=HIGH, A5=LOW..."));
-        digitalWrite(A4, HIGH);
-        digitalWrite(A5, LOW);
-        delay(2000);
-        Serial.println(F("[PIN TEST] A4=HIGH, A5=HIGH..."));
-        digitalWrite(A4, HIGH);
-        digitalWrite(A5, HIGH);
-        delay(1000);
-        // Slave moduna geri dön
-        I2CComm::begin(I2C_DEFAULT_SLAVE_ADDR);
-        I2CComm::setCommandHandler(executeCommand);
-        Serial.println(F("[PIN TEST] Tamamlandı, I2C Slave aktif."));
-    } else if (cmd == "I2C:SCAN" || cmd == "SCAN") {
-        scanI2CBus();
+    } else if (cmd == "UART:SCAN" || cmd == "SCAN" || cmd == "I2C:SCAN") {
+        scanUartLink();
+    } else if (cmd == "PINS") {
+        publishTelemetry();
     }
 }
 
@@ -212,52 +173,44 @@ void processSerialCommands() {
 
 void setup() {
     Serial.begin(115200);
-    
-    // Buzzer pini çıkış
+
     pinMode(PIN_BUZZER, OUTPUT);
     digitalWrite(PIN_BUZZER, LOW);
 
-    // I2C Slave Başlat (0x08) - A4=SDA, A5=SCL
-    I2CComm::begin(I2C_DEFAULT_SLAVE_ADDR);
-    I2CComm::setCommandHandler(executeCommand);
-    Serial.println(F("[I2C Slave] Arduino Uno 0x08 adresinde I2C dinlemede (A4=SDA, A5=SCL)."));
-    
-    // Sensör ve Sürücüleri Başlat
     sensor.begin();
     motors.begin();
     scanner.begin();
 
-    // Batarya ilk okuması
     currentBatteryVoltage = readBatteryVoltage();
     currentBatteryPercent = calculateBatteryPercent(currentBatteryVoltage);
 
     delay(500);
     scanner.lookCenter();
+    motors.stop();
+    currentState = STATE_STOPPED;
+    Serial.println(F("[UART] Arduino hazir. ESP32 D21/D22/GND bekleniyor."));
+    Serial.println(F("[UART] Acilista motorlar durduruldu. START ile seyir baslar."));
     publishTelemetry();
 }
 
 void loop() {
-    // Seri porttan doğrudan kumanda komutlarını dinle
     processSerialCommands();
 
-    // 2 saniyede bir batarya voltajını güncelle
     if (millis() - lastBatteryReadTime >= 2000) {
         lastBatteryReadTime = millis();
         currentBatteryVoltage = readBatteryVoltage();
         currentBatteryPercent = calculateBatteryPercent(currentBatteryVoltage);
     }
 
-    // 50ms'de bir periyodik telemetri yayını
     if (millis() - lastTelemetryTime >= 50) {
         lastTelemetryTime = millis();
         publishTelemetry();
     }
 
-    // Otonom sürüş mantığı (Sadece STATE_CRUISING veya STATE_AVOIDING iken çalışır)
     switch (currentState) {
         case STATE_CRUISING: {
             lastFrontDist = sensor.getRawDistance();
-            
+
             if (lastFrontDist <= OBSTACLE_LIMIT_CM) {
                 motors.stop();
                 currentState = STATE_AVOIDING;
@@ -272,30 +225,25 @@ void loop() {
             motors.stop();
             delay(80);
 
-            // Yakınsa hafif geri çekil
             if (sensor.getRawDistance() <= STOP_DISTANCE_CM) {
                 motors.backward(SPEED_REVERSE);
                 delay(250);
                 motors.stop();
             }
 
-            // Sağ Taraması
             scanner.lookRight();
             publishTelemetry();
             lastRightDist = sensor.getFilteredDistance(3);
             publishTelemetry();
 
-            // Sol Taraması
             scanner.lookLeft();
             publishTelemetry();
             lastLeftDist = sensor.getFilteredDistance(3);
             publishTelemetry();
 
-            // Merkeze Dönüş
             scanner.lookCenter();
             publishTelemetry();
 
-            // Karar Verme
             if (lastRightDist < OBSTACLE_LIMIT_CM && lastLeftDist < OBSTACLE_LIMIT_CM) {
                 motors.backward(SPEED_REVERSE);
                 delay(350);
@@ -318,8 +266,6 @@ void loop() {
 
         case STATE_MANUAL_OVERRIDE:
         case STATE_STOPPED:
-            // Manuel kumanda veya acil fren modundayken robot otonom hareket etmez,
-            // gelen komutları bekler.
             break;
     }
 }
