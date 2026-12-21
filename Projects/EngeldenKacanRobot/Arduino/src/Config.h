@@ -12,7 +12,7 @@
 // ==========================================
 // SG90 Servo Motor Pini (Sensör Tarama)
 // ==========================================
-#define PIN_SERVO 11
+#define PIN_SERVO 11  // Sensor Shield 11 S hattı, SG90 sinyal
 
 // ==========================================
 // L298N Çift Motor Sürücü Pinleri
@@ -25,7 +25,7 @@
 // Sağ Motorlar
 #define PIN_IN3 8   // Sağ motor ileri
 #define PIN_IN4 9   // Sağ motor geri
-#define PIN_ENB 10  // Sağ motor PWM hız kontrolü
+#define PIN_ENB 10  // Sağ motor enable. Servo Timer1 PWM'i kapattığı için dijital enable kullanılır.
 
 // ==========================================
 // Batarya ve Güç Yönetimi Pinleri (2S Li-Ion)
@@ -35,6 +35,16 @@
 #define BATTERY_VOLT_DIV    2.0f // Gerilim bölücü çarpanı (R1+R2)/R2
 #define BATTERY_MIN_VOLT    6.4f // 2S Li-ion minimum deşarj kesme gerilimi (0%)
 #define BATTERY_MAX_VOLT    8.4f // 2S Li-ion tam dolu şarj gerilimi (100%)
+
+// ==========================================
+// ESP32 UART köprüsü (Sensor Shield 0/1 S hattı)
+// Arduino pin 1 TX -> ESP32 D21 RX
+// Arduino pin 0 RX -> ESP32 D22 TX
+// GND -> GND, 115200 8N1
+// ==========================================
+#define UART_BAUD_RATE      115200
+#define ESP_RX_PIN          21
+#define ESP_TX_PIN          22
 
 // ==========================================
 // Eşik ve Hız Parametreleri
