@@ -594,7 +594,7 @@ public class MainForm extends JFrame {
         infoCard.add(lblInfoHeader, BorderLayout.NORTH);
 
         JLabel lblInfoBody = new JLabel("<html><b>EK ROBOT v1.0.0 Production</b><br>"
-            + "Arduino Uno R3 • ATmega328P • I2C Bus: 0x08<br>"
+            + "Arduino Uno R3 • UART pin 1/0 • ESP32 D21/D22 • TCP 8080<br>"
             + "HC-SR04 Ultrasonik Mesafe Sensörü • SG90 Mikro Servo • L298N Sürücü<br>"
             + "Cross-Platform: KMP (Android/iOS/Desktop) & JavaForm (Mac/Win/Linux)<br><br>"
             + "<i>" + Strings.splashDevelopedBy() + "</i></html>");
