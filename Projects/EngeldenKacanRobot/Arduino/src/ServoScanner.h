@@ -14,6 +14,7 @@ public:
     void lookLeft();
     void setAngle(uint8_t angle);
     uint8_t getCurrentAngle() const { return _currentAngle; }
+    bool isAttached() { return _servo.attached(); }
 
 private:
     uint8_t _pin;
