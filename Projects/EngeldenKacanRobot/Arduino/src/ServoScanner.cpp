@@ -4,7 +4,8 @@
 ServoScanner::ServoScanner(uint8_t pin) : _pin(pin), _currentAngle(SERVO_CENTER_ANGLE) {}
 
 void ServoScanner::begin() {
-    _servo.attach(_pin);
+    pinMode(_pin, OUTPUT);
+    _servo.attach(_pin, 544, 2400);
     lookCenter();
 }
 
