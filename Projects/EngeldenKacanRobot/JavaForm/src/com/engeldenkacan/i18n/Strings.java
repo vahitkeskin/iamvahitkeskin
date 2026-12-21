@@ -29,11 +29,11 @@ public class Strings {
     }
 
     public static String portLabel() {
-        return isTurkish() ? "Port / I2C:" : "Port / I2C:";
+        return isTurkish() ? "Port / Wi-Fi:" : "Port / Wi-Fi:";
     }
 
     public static String btnConnect() {
-        return isTurkish() ? "Bağlan (Donanım/I2C)" : "Connect (Hardware/I2C)";
+        return isTurkish() ? "Bağlan (UART/Wi-Fi)" : "Connect (UART/Wi-Fi)";
     }
 
     public static String btnDisconnect() {
@@ -111,8 +111,8 @@ public class Strings {
     }
 
     public static String logTitle() {
-        return isTurkish() ? "Canlı I2C & Seri Port Telemetri Günlüğü"
-                           : "Live I2C & Serial Port Telemetry Log";
+        return isTurkish() ? "Canlı UART & Wi-Fi Telemetri Günlüğü"
+                           : "Live UART & Wi-Fi Telemetry Log";
     }
 
     public static String themeLabel() {
@@ -297,7 +297,7 @@ public class Strings {
     }
 
     public static String splashStep1() {
-        return isTurkish() ? "I2C Veri Yolu (0x08) Başlatılıyor..." : "Initializing I2C Bus (0x08)...";
+        return isTurkish() ? "ESP32 UART köprüsü (D21/D22) başlatılıyor..." : "Starting ESP32 UART bridge (D21/D22)...";
     }
 
     public static String splashStep2() {
@@ -317,7 +317,7 @@ public class Strings {
     }
 
     public static String splashHardwareBadge() {
-        return "ARDUINO UNO R3 • ATMEGA328P • I2C: 0x08";
+        return "ARDUINO UNO R3 • UART 1/0 • ESP32 D21/D22";
     }
 
     public static String splashVersion() {
