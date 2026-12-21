@@ -5,7 +5,8 @@
  * [Android / iOS / Desktop / JavaForm]
  *        <-> Wi-Fi TCP 8080  veya USB seri
  *   [ ESP32 ]
- *        <-> UART 115200 (GPIO21 RX, GPIO22 TX)
+ *        <-> UART 115200 (GPIO21 RX <- Arduino pin 1 TX,
+ *                         GPIO22 TX -> Arduino pin 0 RX, GND ortak)
  * [ Arduino Uno ]
  *
  * USB veya TCP üzerinden:
@@ -13,10 +14,26 @@
  *   WIFI:GET
  *   WIFI:CLEAR
  * Diğer satırlar Arduino'ya iletilir.
+ *
+ * Ilk acilista NVS'te kullanici kaydi yoksa wifi_sta_defaults.h
+ * icindeki varsayilan STA agi kullanilir. WIFI:SET kaydi bunu ezer.
  */
 
 #include <WiFi.h>
 #include <Preferences.h>
+
+#if defined(__has_include)
+#  if __has_include("wifi_sta_defaults.h")
+#    include "wifi_sta_defaults.h"
+#  endif
+#endif
+
+#ifndef DEFAULT_STA_SSID
+#define DEFAULT_STA_SSID ""
+#endif
+#ifndef DEFAULT_STA_PASS
+#define DEFAULT_STA_PASS ""
+#endif
 
 static const char* AP_SSID = "EKRobot_WiFi";
 static const char* AP_PASS = "12345678";
@@ -34,6 +51,7 @@ Preferences prefs;
 
 String staSsid;
 String staPass;
+bool staFromUser = false;
 String lastTelemetryJson;
 unsigned long lastPacketTime = 0;
 uint32_t packetCount = 0;
@@ -67,15 +85,33 @@ String wifiStatusJson() {
     json += ",\"rssi\":" + String(rssi);
     json += ",\"robot_packets\":" + String(packetCount);
     json += ",\"robot_age_ms\":" + String(lastPacketTime > 0 ? (millis() - lastPacketTime) : 99999);
+    json += ",\"uart_rx\":21";
+    json += ",\"uart_tx\":22";
+    json += ",\"uart_baud\":115200";
     json += "}";
     return json;
 }
 
+void applyDefaultCredentials() {
+    staSsid = DEFAULT_STA_SSID;
+    staPass = DEFAULT_STA_PASS;
+    staFromUser = false;
+}
+
 void loadCredentials() {
     prefs.begin("ekrobot", true);
-    staSsid = prefs.getString("ssid", "");
-    staPass = prefs.getString("pass", "");
+    String savedSsid = prefs.getString("ssid", "");
+    String savedPass = prefs.getString("pass", "");
     prefs.end();
+
+    if (savedSsid.length() > 0) {
+        staSsid = savedSsid;
+        staPass = savedPass;
+        staFromUser = true;
+        return;
+    }
+
+    applyDefaultCredentials();
 }
 
 void saveCredentials(const String& ssid, const String& pass) {
@@ -85,6 +121,7 @@ void saveCredentials(const String& ssid, const String& pass) {
     prefs.end();
     staSsid = ssid;
     staPass = pass;
+    staFromUser = true;
 }
 
 void clearCredentials() {
@@ -93,6 +130,7 @@ void clearCredentials() {
     prefs.end();
     staSsid = "";
     staPass = "";
+    staFromUser = false;
 }
 
 void startTcpServer() {
@@ -242,8 +280,10 @@ void setup() {
     Serial.printf("[Robot UART] RX=GPIO%d TX=GPIO%d baud=%lu\n", ESP_RX_PIN, ESP_TX_PIN, UART_BAUD_RATE);
 
     loadCredentials();
-    if (staSsid.length() > 0) {
+    if (staFromUser) {
         Serial.printf("[NVS] Kayitli ag: %s\n", staSsid.c_str());
+    } else if (staSsid.length() > 0) {
+        Serial.printf("[NVS] Kullanici kaydi yok. Varsayilan ag: %s\n", staSsid.c_str());
     } else {
         Serial.println("[NVS] Kayitli Wi-Fi yok. USB veya AP uzerinden WIFI:SET bekleniyor.");
     }
