@@ -344,7 +344,7 @@ public class SerialI2CBridge implements ITelemetryRepository {
             } catch (Exception ignored) {}
         }
 
-        log("[Wi-Fi I2C Köprüsü] " + host + ":" + port + " adresine bağlanılıyor...");
+        log("[Wi-Fi UART Köprüsü] " + host + ":" + port + " adresine bağlanılıyor...");
         try {
             java.net.Socket s = new java.net.Socket();
             s.connect(new java.net.InetSocketAddress(host, port), 4000);
@@ -377,7 +377,7 @@ public class SerialI2CBridge implements ITelemetryRepository {
             });
             readerThread.setDaemon(true);
             readerThread.start();
-            log("[Wi-Fi I2C Köprüsü] TCP bağlantısı kuruldu. Canlı telemetri ve kumanda hattı aktif!");
+            log("[Wi-Fi UART Köprüsü] TCP bağlantısı kuruldu. Canlı telemetri ve kumanda hattı aktif!");
         } catch (Exception ex) {
             log("[Wi-Fi Uyarısı] " + host + ":" + port + " açılamadı (" + ex.getMessage() + ").");
             connected = false;
