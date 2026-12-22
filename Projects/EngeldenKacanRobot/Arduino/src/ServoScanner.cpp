@@ -1,18 +1,39 @@
 #include "ServoScanner.h"
 #include "Config.h"
 
-ServoScanner::ServoScanner(uint8_t pin) : _pin(pin), _currentAngle(SERVO_CENTER_ANGLE) {}
+ServoScanner::ServoScanner(uint8_t pin)
+    : _pin(pin),
+      _currentAngle(SERVO_CENTER_ANGLE),
+      _targetAngle(SERVO_CENTER_ANGLE),
+      _lastStepMs(0) {}
 
 void ServoScanner::begin() {
     pinMode(_pin, OUTPUT);
     _servo.attach(_pin, 544, 2400);
-    lookCenter();
+    _currentAngle = SERVO_CENTER_ANGLE;
+    _targetAngle = SERVO_CENTER_ANGLE;
+    _servo.write(_currentAngle);
+    delay(SERVO_SETTLE_DELAY);
 }
 
 void ServoScanner::setAngle(uint8_t angle) {
-    _currentAngle = angle;
-    _servo.write(angle);
-    delay(SERVO_SETTLE_DELAY);
+    if (angle > 180) angle = 180;
+    _targetAngle = angle;
+}
+
+void ServoScanner::update() {
+    if (_currentAngle == _targetAngle) return;
+
+    unsigned long now = millis();
+    if (_lastStepMs != 0 && (now - _lastStepMs) < SERVO_STEP_INTERVAL_MS) return;
+    _lastStepMs = now;
+
+    if (_currentAngle < _targetAngle) {
+        _currentAngle++;
+    } else {
+        _currentAngle--;
+    }
+    _servo.write(_currentAngle);
 }
 
 void ServoScanner::lookCenter() {

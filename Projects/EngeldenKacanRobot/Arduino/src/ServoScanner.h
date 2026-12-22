@@ -8,17 +8,22 @@ class ServoScanner {
 public:
     ServoScanner(uint8_t pin);
     void begin();
-    
+
     void lookCenter();
     void lookRight();
     void lookLeft();
     void setAngle(uint8_t angle);
+    void update();
+    bool atTarget() const { return _currentAngle == _targetAngle; }
     uint8_t getCurrentAngle() const { return _currentAngle; }
+    uint8_t getTargetAngle() const { return _targetAngle; }
     bool isAttached() { return _servo.attached(); }
 
 private:
     uint8_t _pin;
     uint8_t _currentAngle;
+    uint8_t _targetAngle;
+    unsigned long _lastStepMs;
     Servo _servo;
 };
 

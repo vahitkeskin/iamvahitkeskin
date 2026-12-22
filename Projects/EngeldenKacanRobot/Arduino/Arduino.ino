@@ -99,6 +99,46 @@ void publishTelemetry() {
     Serial.println(F("}"));
 }
 
+void waitForServo() {
+    while (!scanner.atTarget()) {
+        processSerialCommands();
+        if (currentState == STATE_STOPPED) {
+            scanner.setAngle(scanner.getCurrentAngle());
+            break;
+        }
+        scanner.update();
+        if (millis() - lastTelemetryTime >= 50) {
+            lastTelemetryTime = millis();
+            publishTelemetry();
+        }
+    }
+    delay(SERVO_SETTLE_DELAY);
+}
+
+void driveFor(unsigned long durationMs) {
+    unsigned long start = millis();
+    while (millis() - start < durationMs) {
+        processSerialCommands();
+        scanner.update();
+        if (currentState != STATE_AVOIDING) {
+            motors.stop();
+            return;
+        }
+        if (millis() - lastTelemetryTime >= 50) {
+            lastTelemetryTime = millis();
+            publishTelemetry();
+        }
+    }
+}
+
+float readFrontDistance() {
+    float distance = sensor.getRawDistance();
+    if (!sensor.lastReadingValid() && lastFrontDist <= OBSTACLE_LIMIT_CM) {
+        return lastFrontDist;
+    }
+    return distance;
+}
+
 void scanUartLink() {
     Serial.println(F("[UART] Arduino pin 1 TX -> ESP32 D21 RX"));
     Serial.println(F("[UART] Arduino pin 0 RX -> ESP32 D22 TX"));
@@ -117,6 +157,7 @@ void executeCommand(String cmd) {
     if (cmd == "STOP" || cmd == "EMERGENCY" || cmd == "ESTOP") {
         currentState = STATE_STOPPED;
         motors.stop();
+        scanner.setAngle(scanner.getCurrentAngle());
         publishTelemetry();
     } else if (cmd == "START" || cmd == "CRUISE" || cmd == "MODE:AUTO") {
         currentState = STATE_CRUISING;
@@ -188,6 +229,7 @@ void setup() {
     scanner.lookCenter();
     motors.stop();
     currentState = STATE_STOPPED;
+    lastFrontDist = readFrontDistance();
     Serial.println(F("[UART] Arduino hazir. ESP32 D21/D22/GND bekleniyor."));
     Serial.println(F("[UART] Acilista motorlar durduruldu. START ile seyir baslar."));
     publishTelemetry();
@@ -195,6 +237,7 @@ void setup() {
 
 void loop() {
     processSerialCommands();
+    scanner.update();
 
     if (millis() - lastBatteryReadTime >= 2000) {
         lastBatteryReadTime = millis();
@@ -204,12 +247,15 @@ void loop() {
 
     if (millis() - lastTelemetryTime >= 50) {
         lastTelemetryTime = millis();
+        if (currentState != STATE_CRUISING && currentState != STATE_AVOIDING) {
+            lastFrontDist = readFrontDistance();
+        }
         publishTelemetry();
     }
 
     switch (currentState) {
         case STATE_CRUISING: {
-            lastFrontDist = sensor.getRawDistance();
+            lastFrontDist = readFrontDistance();
 
             if (lastFrontDist <= OBSTACLE_LIMIT_CM) {
                 motors.stop();
@@ -225,41 +271,63 @@ void loop() {
             motors.stop();
             delay(80);
 
-            if (sensor.getRawDistance() <= STOP_DISTANCE_CM) {
+            lastFrontDist = readFrontDistance();
+            if (lastFrontDist <= OBSTACLE_LIMIT_CM) {
                 motors.backward(SPEED_REVERSE);
-                delay(250);
+                publishTelemetry();
+                driveFor(500);
                 motors.stop();
             }
+            if (currentState != STATE_AVOIDING) break;
 
             scanner.lookRight();
+            waitForServo();
+            if (currentState != STATE_AVOIDING) break;
             publishTelemetry();
             lastRightDist = sensor.getFilteredDistance(3);
+            if (!sensor.lastReadingValid()) lastRightDist = 0;
             publishTelemetry();
 
             scanner.lookLeft();
+            waitForServo();
+            if (currentState != STATE_AVOIDING) break;
             publishTelemetry();
             lastLeftDist = sensor.getFilteredDistance(3);
+            if (!sensor.lastReadingValid()) lastLeftDist = 0;
             publishTelemetry();
 
             scanner.lookCenter();
+            waitForServo();
+            if (currentState != STATE_AVOIDING) break;
+            lastFrontDist = readFrontDistance();
             publishTelemetry();
 
             if (lastRightDist < OBSTACLE_LIMIT_CM && lastLeftDist < OBSTACLE_LIMIT_CM) {
                 motors.backward(SPEED_REVERSE);
-                delay(350);
+                publishTelemetry();
+                driveFor(500);
                 motors.turnRight(SPEED_TURN);
-                delay(650);
+                publishTelemetry();
+                driveFor(800);
             } else if (lastRightDist >= lastLeftDist) {
                 motors.turnRight(SPEED_TURN);
-                delay(400);
+                publishTelemetry();
+                driveFor(800);
             } else {
                 motors.turnLeft(SPEED_TURN);
-                delay(400);
+                publishTelemetry();
+                driveFor(800);
             }
 
             motors.stop();
+            lastFrontDist = readFrontDistance();
+            publishTelemetry();
             delay(100);
-            currentState = STATE_CRUISING;
+            if (lastFrontDist <= OBSTACLE_LIMIT_CM) {
+                currentState = STATE_AVOIDING;
+            } else {
+                currentState = STATE_CRUISING;
+            }
             publishTelemetry();
             break;
         }

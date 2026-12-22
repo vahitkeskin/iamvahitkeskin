@@ -5,14 +5,16 @@
 
 // ==========================================
 // HC-SR04 Ultrasonik Mesafe Sensörü Pinleri
+// TRIG: Sensor Shield A1 S hattı
+// ECHO: Sensor Shield A0 S hattı
 // ==========================================
-#define PIN_TRIG 12
-#define PIN_ECHO 13
+#define PIN_TRIG A1
+#define PIN_ECHO A0
 
 // ==========================================
 // SG90 Servo Motor Pini (Sensör Tarama)
 // ==========================================
-#define PIN_SERVO 11  // Sensor Shield 11 S hattı, SG90 sinyal
+#define PIN_SERVO A2  // Sensor Shield A2 S hattı, SG90 sinyal
 
 // ==========================================
 // L298N Çift Motor Sürücü Pinleri
@@ -30,7 +32,7 @@
 // ==========================================
 // Batarya ve Güç Yönetimi Pinleri (2S Li-Ion)
 // ==========================================
-#define PIN_BATTERY         A0   // Direnç bölücü üzerinden analog voltaj okuma (R1=10k, R2=10k)
+#define PIN_BATTERY         A2   // Direnç bölücü üzerinden analog voltaj okuma (R1=10k, R2=10k)
 #define PIN_BUZZER          4    // Korna / Sesli İkaz Buzzer Pini
 #define BATTERY_VOLT_DIV    2.0f // Gerilim bölücü çarpanı (R1+R2)/R2
 #define BATTERY_MIN_VOLT    6.4f // 2S Li-ion minimum deşarj kesme gerilimi (0%)
@@ -62,6 +64,7 @@
 #define SERVO_CENTER_ANGLE  90
 #define SERVO_RIGHT_ANGLE   20
 #define SERVO_LEFT_ANGLE    160
-#define SERVO_SETTLE_DELAY  250 // Servonun konumlanma bekleme süresi (ms)
+#define SERVO_SETTLE_DELAY  80  // Hedefe vardıktan sonra ultrasonik ölçüm için kısa bekleme (ms)
+#define SERVO_STEP_INTERVAL_MS 16 // Radar taraması: her 1° için bekleme. ~60°/s
 
 #endif // CONFIG_H

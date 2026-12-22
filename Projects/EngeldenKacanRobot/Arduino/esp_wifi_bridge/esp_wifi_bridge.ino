@@ -44,8 +44,9 @@ static const int ESP_TX_PIN = 22;
 static const uint32_t UART_BAUD_RATE = 115200;
 static const uint32_t WIFI_CONNECT_TIMEOUT_MS = 15000;
 
+static const int MAX_TCP_CLIENTS = 8;
 WiFiServer tcpServer(TCP_PORT);
-WiFiClient connectedClients[4];
+WiFiClient connectedClients[MAX_TCP_CLIENTS];
 HardwareSerial RobotSerial(2);
 Preferences prefs;
 
@@ -182,8 +183,16 @@ void bringUpNetwork() {
     startTcpServer();
 }
 
+void dropDeadClients() {
+    for (int i = 0; i < MAX_TCP_CLIENTS; i++) {
+        if (connectedClients[i] && !connectedClients[i].connected()) {
+            connectedClients[i].stop();
+        }
+    }
+}
+
 void broadcastToClients(const String& data) {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < MAX_TCP_CLIENTS; i++) {
         if (connectedClients[i] && connectedClients[i].connected()) {
             connectedClients[i].println(data);
         }
@@ -293,10 +302,12 @@ void setup() {
 }
 
 void loop() {
+    dropDeadClients();
+
     if (tcpServer.hasClient()) {
         WiFiClient newClient = tcpServer.available();
         bool accepted = false;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < MAX_TCP_CLIENTS; i++) {
             if (!connectedClients[i] || !connectedClients[i].connected()) {
                 connectedClients[i] = newClient;
                 connectedClients[i].println(wifiStatusJson());
@@ -310,7 +321,7 @@ void loop() {
         if (!accepted) newClient.stop();
     }
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < MAX_TCP_CLIENTS; i++) {
         if (connectedClients[i] && connectedClients[i].connected()) {
             while (connectedClients[i].available()) {
                 String cmd = connectedClients[i].readStringUntil('\n');
@@ -339,7 +350,7 @@ void loop() {
     if (millis() - lastStatusPrint >= 3000) {
         lastStatusPrint = millis();
         int activeClients = 0;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < MAX_TCP_CLIENTS; i++) {
             if (connectedClients[i] && connectedClients[i].connected()) activeClients++;
         }
         Serial.printf("[Bridge Status] Wi-Fi: %s (%s) | Istemciler: %d | Paketler: %u | Son Veri: %lu ms once\n",
