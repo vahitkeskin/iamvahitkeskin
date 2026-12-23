@@ -15,8 +15,10 @@ public:
     float getFilteredDistance(uint8_t samples = 3);
 
     bool lastReadingValid() const { return _lastValid; }
+    void setIdleHook(void (*hook)()) { _idleHook = hook; }
 
 private:
+    void idleWait(unsigned long ms);
     float pingOnce();
 
     uint8_t _trigPin;
@@ -24,6 +26,7 @@ private:
     unsigned long _lastPingMs;
     float _lastGoodCm;
     bool _lastValid;
+    void (*_idleHook)();
     const unsigned long TIMEOUT_US = 25000; // ~4 metre maksimum menzil zaman aşımı
     const unsigned long MIN_PING_INTERVAL_MS = 60; // HC-SR04 iki ölçüm arasında en az 60 ms ister
 };

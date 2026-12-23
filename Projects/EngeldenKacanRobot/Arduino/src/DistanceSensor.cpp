@@ -5,7 +5,15 @@ DistanceSensor::DistanceSensor(uint8_t trigPin, uint8_t echoPin)
       _echoPin(echoPin),
       _lastPingMs(0),
       _lastGoodCm(400.0f),
-      _lastValid(false) {}
+      _lastValid(false),
+      _idleHook(0) {}
+
+void DistanceSensor::idleWait(unsigned long ms) {
+    unsigned long start = millis();
+    while (millis() - start < ms) {
+        if (_idleHook) _idleHook();
+    }
+}
 
 void DistanceSensor::begin() {
     pinMode(_trigPin, OUTPUT);
@@ -16,7 +24,7 @@ void DistanceSensor::begin() {
 float DistanceSensor::pingOnce() {
     unsigned long now = millis();
     if (_lastPingMs != 0 && (now - _lastPingMs) < MIN_PING_INTERVAL_MS) {
-        delay(MIN_PING_INTERVAL_MS - (now - _lastPingMs));
+        idleWait(MIN_PING_INTERVAL_MS - (now - _lastPingMs));
     }
     _lastPingMs = millis();
 
@@ -68,7 +76,7 @@ float DistanceSensor::getFilteredDistance(uint8_t samples) {
         if (distance >= 0.0f) {
             readings[valid++] = distance;
         }
-        delay(10);
+        idleWait(10);
     }
 
     if (valid == 0) {

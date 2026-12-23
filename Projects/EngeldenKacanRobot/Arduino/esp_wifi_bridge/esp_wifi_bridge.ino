@@ -286,6 +286,8 @@ void setup() {
     Serial.println("==========================================");
 
     RobotSerial.begin(UART_BAUD_RATE, SERIAL_8N1, ESP_RX_PIN, ESP_TX_PIN);
+    RobotSerial.setTimeout(25);
+    Serial.setTimeout(25);
     Serial.printf("[Robot UART] RX=GPIO%d TX=GPIO%d baud=%lu\n", ESP_RX_PIN, ESP_TX_PIN, UART_BAUD_RATE);
 
     loadCredentials();
@@ -310,6 +312,7 @@ void loop() {
         for (int i = 0; i < MAX_TCP_CLIENTS; i++) {
             if (!connectedClients[i] || !connectedClients[i].connected()) {
                 connectedClients[i] = newClient;
+                connectedClients[i].setTimeout(25);
                 connectedClients[i].println(wifiStatusJson());
                 if (lastTelemetryJson.length() > 0 && lastPacketTime > 0 && (millis() - lastPacketTime) < 2000) {
                     connectedClients[i].println(lastTelemetryJson);
