@@ -20,16 +20,11 @@ void MotorDriver::begin() {
 }
 
 void MotorDriver::writeEnable(uint8_t pin, uint8_t speed) {
-    // Arduino Uno Servo library owns Timer1 and disconnects PWM on pins 9 and 10.
-    // analogWrite() on ENB/pin 10 then cannot hold a reliable motor-enable duty.
-    // Keep speed PWM on Timer0 pins such as ENA=5, and use a digital enable on 9/10.
-    // Re-assert OUTPUT because a shield or previous sketch can leave the pin as input.
+    // Servo Timer1 cuts PWM on pins 9 and 10. Pin 5 PWM also shares Timer0.
+    // A low 2S pack cannot start the wheels through a partial enable duty.
+    // Drive both L298N enables fully on while that side is commanded to move.
     pinMode(pin, OUTPUT);
-    if (pin == 9 || pin == 10) {
-        digitalWrite(pin, speed > 0 ? HIGH : LOW);
-    } else {
-        analogWrite(pin, speed);
-    }
+    digitalWrite(pin, speed > 0 ? HIGH : LOW);
 }
 
 void MotorDriver::driveLeft(int8_t dir, uint8_t speed) {
@@ -92,7 +87,22 @@ void MotorDriver::turnRight(uint8_t speed) {
     driveRight(-1, speed);
 }
 
+void MotorDriver::leftOnly(uint8_t speed) {
+    driveRight(0, 0);
+    driveLeft(1, speed);
+}
+
+void MotorDriver::rightOnly(uint8_t speed) {
+    driveLeft(0, 0);
+    driveRight(1, speed);
+}
+
 void MotorDriver::stop() {
     driveLeft(0, 0);
     driveRight(0, 0);
+}
+
+void MotorDriver::refresh() {
+    driveLeft(_leftDir, _leftSpeed);
+    driveRight(_rightDir, _rightSpeed);
 }

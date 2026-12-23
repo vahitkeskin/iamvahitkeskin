@@ -14,7 +14,10 @@ public:
     void backward(uint8_t speed);
     void turnLeft(uint8_t speed);
     void turnRight(uint8_t speed);
+    void leftOnly(uint8_t speed);
+    void rightOnly(uint8_t speed);
     void stop();
+    void refresh();
 
     uint8_t getLeftSpeed() const { return _leftSpeed; }
     uint8_t getRightSpeed() const { return _rightSpeed; }

@@ -306,8 +306,12 @@ void serviceWait(unsigned long durationMs) {
     unsigned long start = millis();
     while (millis() - start < durationMs) {
         serviceRobot();
-        if (currentState == STATE_STOPPED || currentState == STATE_MANUAL_OVERRIDE) {
+        if (currentState == STATE_STOPPED) {
             motors.stop();
+            return;
+        }
+        if (currentState == STATE_MANUAL_OVERRIDE) {
+            motors.refresh();
             return;
         }
     }
@@ -324,9 +328,14 @@ bool pathBlockedAhead() {
 void waitForServo() {
     while (!scanner.atTarget()) {
         serviceRobot();
-        if (currentState == STATE_STOPPED || currentState == STATE_MANUAL_OVERRIDE) {
+        if (currentState == STATE_STOPPED) {
             scanner.setAngle(scanner.getCurrentAngle());
             motors.stop();
+            return;
+        }
+        if (currentState == STATE_MANUAL_OVERRIDE) {
+            scanner.setAngle(scanner.getCurrentAngle());
+            motors.refresh();
             return;
         }
         sampleBeam(false);
@@ -444,6 +453,10 @@ void executeCommand(char* cmd) {
             motors.turnLeft(spd);
         } else if (strcmp(dir, "RIGHT") == 0) {
             motors.turnRight(spd);
+        } else if (strcmp(dir, "LMOTOR") == 0) {
+            motors.leftOnly(spd);
+        } else if (strcmp(dir, "RMOTOR") == 0) {
+            motors.rightOnly(spd);
         } else {
             motors.stop();
         }
@@ -520,6 +533,8 @@ void loop() {
     if (millis() - lastBatteryReadTime >= 2000) {
         lastBatteryReadTime = millis();
         updatePowerState();
+        // Battery read detaches the servo and can disturb Timer1 pins 9 and 10.
+        motors.refresh();
     }
 
     switch (currentState) {
@@ -621,6 +636,12 @@ void loop() {
         }
 
         case STATE_MANUAL_OVERRIDE:
+            motors.refresh();
+            updateRadarSweep();
+            sampleBeam(false);
+            maybePublishTelemetry();
+            break;
+
         case STATE_STOPPED:
             updateRadarSweep();
             sampleBeam(false);
