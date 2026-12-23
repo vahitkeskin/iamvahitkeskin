@@ -66,5 +66,7 @@
 #define SERVO_LEFT_ANGLE    160
 #define SERVO_SETTLE_DELAY  80  // Hedefe vardıktan sonra ultrasonik ölçüm için kısa bekleme (ms)
 #define SERVO_STEP_INTERVAL_MS 16 // Radar taraması: her 1° için bekleme. ~60°/s
+#define FORWARD_CONE_MIN    70  // Ön engel kararı için tarama konisi
+#define FORWARD_CONE_MAX    110
 
 #endif // CONFIG_H

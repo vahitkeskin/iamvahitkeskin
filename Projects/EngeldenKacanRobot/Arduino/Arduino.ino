@@ -27,6 +27,7 @@ enum RobotState {
 
 // USB Serial acilinca Uno resetlenir. Cruise ile baslamak tekerlekleri surer.
 RobotState currentState = STATE_STOPPED;
+float lastBeamDist = 400.0f;
 float lastFrontDist = 400.0f;
 float lastLeftDist = 400.0f;
 float lastRightDist = 400.0f;
@@ -36,7 +37,12 @@ uint8_t isCharging = 0;
 unsigned long lastTelemetryTime = 0;
 unsigned long lastBatteryReadTime = 0;
 unsigned long lastCommandTime = 0;
+unsigned long lastBeamSampleTime = 0;
 uint32_t commandCount = 0;
+bool autoScanEnabled = true;
+int8_t scanDir = 1;
+char cmdBuf[40];
+uint8_t cmdLen = 0;
 
 float readBatteryVoltage() {
     int raw = analogRead(PIN_BATTERY);
@@ -52,9 +58,24 @@ int calculateBatteryPercent(float vBat) {
     return (int)(((vBat - BATTERY_MIN_VOLT) / (BATTERY_MAX_VOLT - BATTERY_MIN_VOLT)) * 100.0f);
 }
 
+bool stateIsValid(RobotState state) {
+    return state == STATE_CRUISING ||
+           state == STATE_AVOIDING ||
+           state == STATE_STOPPED ||
+           state == STATE_MANUAL_OVERRIDE;
+}
+
+void recoverInvalidState() {
+    if (stateIsValid(currentState)) return;
+    currentState = STATE_STOPPED;
+    motors.stop();
+    autoScanEnabled = true;
+}
+
 void publishTelemetry() {
+    recoverInvalidState();
     Serial.print(F("{\"front\":"));
-    Serial.print((int)lastFrontDist);
+    Serial.print((int)lastBeamDist);
     Serial.print(F(",\"angle\":"));
     Serial.print(scanner.getCurrentAngle());
     Serial.print(F(",\"state\":"));
@@ -99,44 +120,115 @@ void publishTelemetry() {
     Serial.println(F("}"));
 }
 
+float readBeamDistance() {
+    float distance = sensor.getRawDistance();
+    if (!sensor.lastReadingValid() && lastBeamDist <= OBSTACLE_LIMIT_CM) {
+        return lastBeamDist;
+    }
+    return distance;
+}
+
+void sampleBeam(bool force) {
+    unsigned long now = millis();
+    if (!force && lastBeamSampleTime != 0 && (now - lastBeamSampleTime) < 60) {
+        return;
+    }
+    lastBeamSampleTime = now;
+    lastBeamDist = readBeamDistance();
+
+    uint8_t angle = scanner.getCurrentAngle();
+    if (angle >= FORWARD_CONE_MIN && angle <= FORWARD_CONE_MAX) {
+        lastFrontDist = lastBeamDist;
+    }
+    if (angle <= (SERVO_RIGHT_ANGLE + 12)) {
+        lastRightDist = lastBeamDist;
+    }
+    if (angle >= (SERVO_LEFT_ANGLE - 12)) {
+        lastLeftDist = lastBeamDist;
+    }
+}
+
+void maybePublishTelemetry() {
+    if (millis() - lastTelemetryTime >= 50) {
+        lastTelemetryTime = millis();
+        publishTelemetry();
+    }
+}
+
+void startRadarSweep() {
+    autoScanEnabled = true;
+    uint8_t angle = scanner.getCurrentAngle();
+    if (angle >= SERVO_LEFT_ANGLE) {
+        scanDir = -1;
+        scanner.setAngle(SERVO_RIGHT_ANGLE);
+    } else if (angle <= SERVO_RIGHT_ANGLE) {
+        scanDir = 1;
+        scanner.setAngle(SERVO_LEFT_ANGLE);
+    } else if (scanDir >= 0) {
+        scanDir = 1;
+        scanner.setAngle(SERVO_LEFT_ANGLE);
+    } else {
+        scanDir = -1;
+        scanner.setAngle(SERVO_RIGHT_ANGLE);
+    }
+}
+
+void updateRadarSweep() {
+    if (!autoScanEnabled) {
+        scanner.update();
+        return;
+    }
+
+    if (scanner.atTarget()) {
+        uint8_t angle = scanner.getCurrentAngle();
+        if (scanDir >= 0) {
+            if (angle >= SERVO_LEFT_ANGLE) {
+                scanDir = -1;
+                scanner.setAngle(SERVO_RIGHT_ANGLE);
+            } else {
+                scanner.setAngle(SERVO_LEFT_ANGLE);
+            }
+        } else {
+            if (angle <= SERVO_RIGHT_ANGLE) {
+                scanDir = 1;
+                scanner.setAngle(SERVO_LEFT_ANGLE);
+            } else {
+                scanner.setAngle(SERVO_RIGHT_ANGLE);
+            }
+        }
+    }
+    scanner.update();
+}
+
 void waitForServo() {
     while (!scanner.atTarget()) {
         processSerialCommands();
+        recoverInvalidState();
         if (currentState == STATE_STOPPED) {
             scanner.setAngle(scanner.getCurrentAngle());
             break;
         }
         scanner.update();
-        if (millis() - lastTelemetryTime >= 50) {
-            lastTelemetryTime = millis();
-            publishTelemetry();
-        }
+        sampleBeam(false);
+        maybePublishTelemetry();
     }
     delay(SERVO_SETTLE_DELAY);
+    sampleBeam(true);
 }
 
 void driveFor(unsigned long durationMs) {
     unsigned long start = millis();
     while (millis() - start < durationMs) {
         processSerialCommands();
+        recoverInvalidState();
         scanner.update();
+        sampleBeam(false);
         if (currentState != STATE_AVOIDING) {
             motors.stop();
             return;
         }
-        if (millis() - lastTelemetryTime >= 50) {
-            lastTelemetryTime = millis();
-            publishTelemetry();
-        }
+        maybePublishTelemetry();
     }
-}
-
-float readFrontDistance() {
-    float distance = sensor.getRawDistance();
-    if (!sensor.lastReadingValid() && lastFrontDist <= OBSTACLE_LIMIT_CM) {
-        return lastFrontDist;
-    }
-    return distance;
 }
 
 void scanUartLink() {
@@ -147,69 +239,115 @@ void scanUartLink() {
     Serial.println(commandCount);
 }
 
-void executeCommand(String cmd) {
-    cmd.trim();
-    if (cmd.length() == 0) return;
-    cmd.toUpperCase();
+void trimInPlace(char* text) {
+    uint8_t start = 0;
+    while (text[start] == ' ' || text[start] == '\t') start++;
+    if (start > 0) {
+        uint8_t i = 0;
+        while (text[start] != 0) {
+            text[i++] = text[start++];
+        }
+        text[i] = 0;
+    }
+    uint8_t len = 0;
+    while (text[len] != 0) len++;
+    while (len > 0 && (text[len - 1] == ' ' || text[len - 1] == '\t')) {
+        text[--len] = 0;
+    }
+}
+
+void toUpperInPlace(char* text) {
+    for (uint8_t i = 0; text[i] != 0; i++) {
+        if (text[i] >= 'a' && text[i] <= 'z') {
+            text[i] = (char)(text[i] - 32);
+        }
+    }
+}
+
+bool startsWith(const char* text, const char* prefix) {
+    while (*prefix != 0) {
+        if (*text++ != *prefix++) return false;
+    }
+    return true;
+}
+
+void executeCommand(char* cmd) {
+    trimInPlace(cmd);
+    toUpperInPlace(cmd);
+    if (cmd[0] == 0) return;
     lastCommandTime = millis();
     commandCount++;
 
-    if (cmd == "STOP" || cmd == "EMERGENCY" || cmd == "ESTOP") {
+    if (strcmp(cmd, "STOP") == 0 || strcmp(cmd, "EMERGENCY") == 0 || strcmp(cmd, "ESTOP") == 0) {
         currentState = STATE_STOPPED;
         motors.stop();
-        scanner.setAngle(scanner.getCurrentAngle());
+        startRadarSweep();
         publishTelemetry();
-    } else if (cmd == "START" || cmd == "CRUISE" || cmd == "MODE:AUTO") {
+    } else if (strcmp(cmd, "START") == 0 || strcmp(cmd, "CRUISE") == 0 || strcmp(cmd, "MODE:AUTO") == 0) {
         currentState = STATE_CRUISING;
         motors.forward(SPEED_CRUISE);
+        startRadarSweep();
         publishTelemetry();
-    } else if (cmd == "MODE:MANUAL") {
+    } else if (strcmp(cmd, "MODE:MANUAL") == 0) {
         currentState = STATE_MANUAL_OVERRIDE;
         motors.stop();
+        startRadarSweep();
         publishTelemetry();
-    } else if (cmd.startsWith("DRIVE:")) {
+    } else if (startsWith(cmd, "DRIVE:")) {
         currentState = STATE_MANUAL_OVERRIDE;
-        int firstColon = cmd.indexOf(':');
-        int secondColon = cmd.indexOf(':', firstColon + 1);
-        String dir = (secondColon > 0) ? cmd.substring(firstColon + 1, secondColon) : cmd.substring(firstColon + 1);
+        char* dir = cmd + 6;
+        char* secondColon = strchr(dir, ':');
         uint8_t spd = SPEED_CRUISE;
-        if (secondColon > 0) {
-            spd = cmd.substring(secondColon + 1).toInt();
-            if (spd == 0) spd = SPEED_CRUISE;
+        if (secondColon != 0) {
+            *secondColon = 0;
+            int parsed = atoi(secondColon + 1);
+            if (parsed > 0) spd = (uint8_t)constrain(parsed, 0, 255);
         }
 
-        if (dir == "FWD" || dir == "FORWARD") {
+        if (strcmp(dir, "FWD") == 0 || strcmp(dir, "FORWARD") == 0) {
             motors.forward(spd);
-        } else if (dir == "REV" || dir == "BACKWARD") {
+        } else if (strcmp(dir, "REV") == 0 || strcmp(dir, "BACKWARD") == 0) {
             motors.backward(spd);
-        } else if (dir == "LEFT") {
+        } else if (strcmp(dir, "LEFT") == 0) {
             motors.turnLeft(spd);
-        } else if (dir == "RIGHT") {
+        } else if (strcmp(dir, "RIGHT") == 0) {
             motors.turnRight(spd);
         } else {
             motors.stop();
         }
         publishTelemetry();
-    } else if (cmd.startsWith("SERVO:")) {
-        int targetAngle = cmd.substring(6).toInt();
+    } else if (startsWith(cmd, "SERVO:")) {
+        int targetAngle = atoi(cmd + 6);
         targetAngle = constrain(targetAngle, 0, 180);
-        scanner.setAngle(targetAngle);
+        autoScanEnabled = false;
+        scanner.setAngle((uint8_t)targetAngle);
         publishTelemetry();
-    } else if (cmd.startsWith("BUZZER") || cmd.startsWith("HORN")) {
+    } else if (startsWith(cmd, "BUZZER") || startsWith(cmd, "HORN")) {
         digitalWrite(PIN_BUZZER, HIGH);
         delay(150);
         digitalWrite(PIN_BUZZER, LOW);
-    } else if (cmd == "UART:SCAN" || cmd == "SCAN" || cmd == "I2C:SCAN") {
+    } else if (strcmp(cmd, "UART:SCAN") == 0 || strcmp(cmd, "SCAN") == 0 || strcmp(cmd, "I2C:SCAN") == 0) {
         scanUartLink();
-    } else if (cmd == "PINS") {
+    } else if (strcmp(cmd, "PINS") == 0) {
         publishTelemetry();
     }
 }
 
 void processSerialCommands() {
-    if (!Serial.available()) return;
-    String cmd = Serial.readStringUntil('\n');
-    executeCommand(cmd);
+    while (Serial.available()) {
+        char c = (char)Serial.read();
+        if (c == '\n' || c == '\r') {
+            if (cmdLen > 0) {
+                cmdBuf[cmdLen] = 0;
+                executeCommand(cmdBuf);
+                cmdLen = 0;
+            }
+        } else if (cmdLen < sizeof(cmdBuf) - 1) {
+            cmdBuf[cmdLen++] = c;
+        } else {
+            cmdLen = 0;
+        }
+    }
 }
 
 void setup() {
@@ -229,7 +367,9 @@ void setup() {
     scanner.lookCenter();
     motors.stop();
     currentState = STATE_STOPPED;
-    lastFrontDist = readFrontDistance();
+    startRadarSweep();
+    sampleBeam(true);
+    lastFrontDist = lastBeamDist;
     Serial.println(F("[UART] Arduino hazir. ESP32 D21/D22/GND bekleniyor."));
     Serial.println(F("[UART] Acilista motorlar durduruldu. START ile seyir baslar."));
     publishTelemetry();
@@ -237,7 +377,7 @@ void setup() {
 
 void loop() {
     processSerialCommands();
-    scanner.update();
+    recoverInvalidState();
 
     if (millis() - lastBatteryReadTime >= 2000) {
         lastBatteryReadTime = millis();
@@ -245,21 +385,16 @@ void loop() {
         currentBatteryPercent = calculateBatteryPercent(currentBatteryVoltage);
     }
 
-    if (millis() - lastTelemetryTime >= 50) {
-        lastTelemetryTime = millis();
-        if (currentState != STATE_CRUISING && currentState != STATE_AVOIDING) {
-            lastFrontDist = readFrontDistance();
-        }
-        publishTelemetry();
-    }
-
     switch (currentState) {
         case STATE_CRUISING: {
-            lastFrontDist = readFrontDistance();
+            updateRadarSweep();
+            sampleBeam(false);
+            maybePublishTelemetry();
 
             if (lastFrontDist <= OBSTACLE_LIMIT_CM) {
                 motors.stop();
                 currentState = STATE_AVOIDING;
+                autoScanEnabled = false;
                 publishTelemetry();
             } else {
                 motors.forward(SPEED_CRUISE);
@@ -269,9 +404,10 @@ void loop() {
 
         case STATE_AVOIDING: {
             motors.stop();
+            autoScanEnabled = false;
             delay(80);
 
-            lastFrontDist = readFrontDistance();
+            sampleBeam(true);
             if (lastFrontDist <= OBSTACLE_LIMIT_CM) {
                 motors.backward(SPEED_REVERSE);
                 publishTelemetry();
@@ -283,23 +419,24 @@ void loop() {
             scanner.lookRight();
             waitForServo();
             if (currentState != STATE_AVOIDING) break;
-            publishTelemetry();
             lastRightDist = sensor.getFilteredDistance(3);
-            if (!sensor.lastReadingValid()) lastRightDist = 0;
+            if (!sensor.lastReadingValid()) lastRightDist = lastBeamDist;
+            lastBeamDist = lastRightDist;
             publishTelemetry();
 
             scanner.lookLeft();
             waitForServo();
             if (currentState != STATE_AVOIDING) break;
-            publishTelemetry();
             lastLeftDist = sensor.getFilteredDistance(3);
-            if (!sensor.lastReadingValid()) lastLeftDist = 0;
+            if (!sensor.lastReadingValid()) lastLeftDist = lastBeamDist;
+            lastBeamDist = lastLeftDist;
             publishTelemetry();
 
             scanner.lookCenter();
             waitForServo();
             if (currentState != STATE_AVOIDING) break;
-            lastFrontDist = readFrontDistance();
+            sampleBeam(true);
+            lastFrontDist = lastBeamDist;
             publishTelemetry();
 
             if (lastRightDist < OBSTACLE_LIMIT_CM && lastLeftDist < OBSTACLE_LIMIT_CM) {
@@ -320,13 +457,15 @@ void loop() {
             }
 
             motors.stop();
-            lastFrontDist = readFrontDistance();
+            sampleBeam(true);
+            lastFrontDist = lastBeamDist;
             publishTelemetry();
             delay(100);
             if (lastFrontDist <= OBSTACLE_LIMIT_CM) {
                 currentState = STATE_AVOIDING;
             } else {
                 currentState = STATE_CRUISING;
+                startRadarSweep();
             }
             publishTelemetry();
             break;
@@ -334,6 +473,15 @@ void loop() {
 
         case STATE_MANUAL_OVERRIDE:
         case STATE_STOPPED:
+            updateRadarSweep();
+            sampleBeam(false);
+            maybePublishTelemetry();
+            break;
+
+        default:
+            currentState = STATE_STOPPED;
+            motors.stop();
+            startRadarSweep();
             break;
     }
 }
