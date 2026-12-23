@@ -36,6 +36,19 @@ void ServoScanner::update() {
     _servo.write(_currentAngle);
 }
 
+void ServoScanner::releaseForBatteryRead() {
+    if (_servo.attached()) {
+        _servo.detach();
+    }
+    pinMode(_pin, INPUT);
+}
+
+void ServoScanner::restoreAfterBatteryRead() {
+    pinMode(_pin, OUTPUT);
+    _servo.attach(_pin, 544, 2400);
+    _servo.write(_currentAngle);
+}
+
 void ServoScanner::lookCenter() {
     setAngle(SERVO_CENTER_ANGLE);
 }

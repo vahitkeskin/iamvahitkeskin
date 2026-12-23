@@ -31,9 +31,15 @@ float lastBeamDist = 400.0f;
 float lastFrontDist = 400.0f;
 float lastLeftDist = 400.0f;
 float lastRightDist = 400.0f;
-float currentBatteryVoltage = 7.84f;
-int currentBatteryPercent = 85;
+float currentBatteryVoltage = 0.0f;
+int currentBatteryPercent = 0;
+uint8_t batteryValid = 0;
 uint8_t isCharging = 0;
+uint8_t isUsbPower = 0;
+uint16_t currentVccMv = 0;
+int currentBatteryRaw = 0;
+float previousBatteryVoltage = 0.0f;
+unsigned long previousBatteryRiseMs = 0;
 unsigned long lastTelemetryTime = 0;
 unsigned long lastBatteryReadTime = 0;
 unsigned long lastCommandTime = 0;
@@ -48,18 +54,83 @@ bool servicing = false;
 bool executingCommand = false;
 uint32_t stopGeneration = 0;
 
-float readBatteryVoltage() {
-    int raw = analogRead(PIN_BATTERY);
-    float vPin = (raw / 1023.0f) * 5.0f;
-    float vBat = vPin * BATTERY_VOLT_DIV;
-    if (vBat < 2.0f) return 7.84f;
-    return vBat;
+uint16_t readVccMv() {
+    ADMUX = _BV(REFS0) | _BV(MUX3) | _BV(MUX2) | _BV(MUX1);
+    delay(3);
+    ADCSRA |= _BV(ADSC);
+    while (bit_is_set(ADCSRA, ADSC)) {}
+    long result = ADCL;
+    result |= (long)ADCH << 8;
+    if (result <= 0) return 0;
+    return (uint16_t)(1125300L / result);
+}
+
+int readBatteryRaw() {
+    scanner.releaseForBatteryRead();
+    delay(8);
+    analogRead(PIN_BATTERY);
+    delay(2);
+    long sum = 0;
+    for (uint8_t i = 0; i < 10; i++) {
+        sum += analogRead(PIN_BATTERY);
+        delay(1);
+    }
+    scanner.restoreAfterBatteryRead();
+    return (int)(sum / 10);
+}
+
+float readBatteryVoltage(int raw, uint16_t vccMv) {
+    if (vccMv < 3000) return 0.0f;
+    float vPin = (raw / 1023.0f) * (vccMv / 1000.0f);
+    return vPin * BATTERY_VOLT_DIV;
 }
 
 int calculateBatteryPercent(float vBat) {
-    if (vBat >= BATTERY_MAX_VOLT) return 100;
-    if (vBat <= BATTERY_MIN_VOLT) return 0;
-    return (int)(((vBat - BATTERY_MIN_VOLT) / (BATTERY_MAX_VOLT - BATTERY_MIN_VOLT)) * 100.0f);
+    static const float volts[] = {6.00f, 6.40f, 6.80f, 7.00f, 7.20f, 7.40f, 7.60f, 7.80f, 8.00f, 8.20f, 8.40f};
+    static const int pcts[] = {0, 5, 12, 20, 32, 45, 58, 70, 82, 92, 100};
+    if (vBat <= volts[0]) return 0;
+    if (vBat >= volts[10]) return 100;
+    for (uint8_t i = 0; i < 10; i++) {
+        if (vBat <= volts[i + 1]) {
+            float t = (vBat - volts[i]) / (volts[i + 1] - volts[i]);
+            return pcts[i] + (int)((pcts[i + 1] - pcts[i]) * t + 0.5f);
+        }
+    }
+    return 0;
+}
+
+void updatePowerState() {
+    currentVccMv = readVccMv();
+    currentBatteryRaw = readBatteryRaw();
+    float measured = readBatteryVoltage(currentBatteryRaw, currentVccMv);
+    batteryValid = (measured >= BATTERY_VALID_MIN && measured <= BATTERY_VALID_MAX) ? 1 : 0;
+
+    if (batteryValid) {
+        currentBatteryVoltage = measured;
+        currentBatteryPercent = calculateBatteryPercent(measured);
+    } else {
+        currentBatteryVoltage = 0.0f;
+        currentBatteryPercent = 0;
+    }
+
+    // Pil yokken kart ayaktaysa güç USB hattından geliyordur.
+    isUsbPower = (!batteryValid && currentVccMv >= 4500) ? 1 : 0;
+
+    unsigned long now = millis();
+    if (batteryValid && previousBatteryVoltage > 0.0f) {
+        float delta = currentBatteryVoltage - previousBatteryVoltage;
+        if (delta >= 0.06f) {
+            isCharging = 1;
+            previousBatteryRiseMs = now;
+        } else if (delta <= -0.03f || (isCharging && (now - previousBatteryRiseMs) > 20000)) {
+            isCharging = 0;
+        }
+    } else if (!batteryValid) {
+        isCharging = 0;
+    }
+    if (batteryValid) {
+        previousBatteryVoltage = currentBatteryVoltage;
+    }
 }
 
 bool stateIsValid(RobotState state) {
@@ -93,8 +164,16 @@ void publishTelemetry() {
     Serial.print(currentBatteryVoltage, 2);
     Serial.print(F(",\"bat\":"));
     Serial.print(currentBatteryPercent);
+    Serial.print(F(",\"bat_ok\":"));
+    Serial.print((int)batteryValid);
     Serial.print(F(",\"chg\":"));
     Serial.print((int)isCharging);
+    Serial.print(F(",\"usb\":"));
+    Serial.print((int)isUsbPower);
+    Serial.print(F(",\"vcc\":"));
+    Serial.print(currentVccMv / 1000.0f, 2);
+    Serial.print(F(",\"adc\":"));
+    Serial.print(currentBatteryRaw);
     long uartAge = (lastCommandTime > 0) ? (long)(millis() - lastCommandTime) : -1;
     Serial.print(F(",\"uart\":"));
     Serial.print(uartAge);
@@ -420,8 +499,7 @@ void setup() {
     motors.begin();
     scanner.begin();
 
-    currentBatteryVoltage = readBatteryVoltage();
-    currentBatteryPercent = calculateBatteryPercent(currentBatteryVoltage);
+    updatePowerState();
 
     delay(500);
     scanner.lookCenter();
@@ -441,8 +519,7 @@ void loop() {
 
     if (millis() - lastBatteryReadTime >= 2000) {
         lastBatteryReadTime = millis();
-        currentBatteryVoltage = readBatteryVoltage();
-        currentBatteryPercent = calculateBatteryPercent(currentBatteryVoltage);
+        updatePowerState();
     }
 
     switch (currentState) {

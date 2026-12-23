@@ -14,6 +14,8 @@ public:
     void lookLeft();
     void setAngle(uint8_t angle);
     void update();
+    void releaseForBatteryRead();
+    void restoreAfterBatteryRead();
     bool atTarget() const { return _currentAngle == _targetAngle; }
     uint8_t getCurrentAngle() const { return _currentAngle; }
     uint8_t getTargetAngle() const { return _targetAngle; }

@@ -31,12 +31,16 @@
 
 // ==========================================
 // Batarya ve Güç Yönetimi Pinleri (2S Li-Ion)
+// A2 hem servo sinyali hem de pil bölücüsüdür.
+// Analog okuma sırasında servo kısa süre bırakılır.
 // ==========================================
-#define PIN_BATTERY         A2   // Direnç bölücü üzerinden analog voltaj okuma (R1=10k, R2=10k)
-#define PIN_BUZZER          4    // Korna / Sesli İkaz Buzzer Pini
-#define BATTERY_VOLT_DIV    2.0f // Gerilim bölücü çarpanı (R1+R2)/R2
-#define BATTERY_MIN_VOLT    6.4f // 2S Li-ion minimum deşarj kesme gerilimi (0%)
-#define BATTERY_MAX_VOLT    8.4f // 2S Li-ion tam dolu şarj gerilimi (100%)
+#define PIN_BATTERY         A2
+#define PIN_BUZZER          4
+#define BATTERY_VOLT_DIV    2.0f
+#define BATTERY_MIN_VOLT    6.0f
+#define BATTERY_MAX_VOLT    8.4f
+#define BATTERY_VALID_MIN   5.5f
+#define BATTERY_VALID_MAX   8.8f
 
 // ==========================================
 // ESP32 UART köprüsü (Sensor Shield 0/1 S hattı)

@@ -76,7 +76,7 @@ Sinyal ile doğrulanan bağlantı:
 - Sensor Shield **GND** → ESP32 **GND**
 - UART **115200 8N1**, TCP **8080**
 
-Telemetri JSON alanları: `front`, `angle`, `state`, `left`, `right`, `vbat`, `bat`, `chg`.
+Telemetri JSON alanları: `front`, `angle`, `state`, `left`, `right`, `vbat`, `bat`, `bat_ok`, `chg`, `usb`, `vcc`, `adc`.
 Durum kodları: `0` seyir, `1` kaçınma, `2` stop, `3` manuel.
 
 Mobil uygulama ESP32'ye TCP ile bağlanır, `WIFI:SET` ile ağı yazar, `START` / `STOP` / `DRIVE` / `SERVO` ile robotu yönetir ve canlı telemetriyi izler.
