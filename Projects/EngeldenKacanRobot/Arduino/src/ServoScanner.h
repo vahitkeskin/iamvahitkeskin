@@ -22,6 +22,8 @@ public:
     bool isAttached() { return _servo.attached(); }
 
 private:
+    void writeCurrent();
+
     uint8_t _pin;
     uint8_t _currentAngle;
     uint8_t _targetAngle;

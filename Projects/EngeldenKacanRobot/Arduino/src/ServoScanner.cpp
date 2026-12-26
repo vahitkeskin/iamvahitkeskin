@@ -12,8 +12,17 @@ void ServoScanner::begin() {
     _servo.attach(_pin, 544, 2400);
     _currentAngle = SERVO_CENTER_ANGLE;
     _targetAngle = SERVO_CENTER_ANGLE;
-    _servo.write(_currentAngle);
+    writeCurrent();
     delay(SERVO_SETTLE_DELAY);
+}
+
+void ServoScanner::writeCurrent() {
+    // 0° yazılım sınırında. Vidalı ön hiza için sağ ucu birkaç derece daha çevir.
+    if (_currentAngle == 0) {
+        _servo.writeMicroseconds(500);
+        return;
+    }
+    _servo.write(_currentAngle);
 }
 
 void ServoScanner::setAngle(uint8_t angle) {
@@ -33,7 +42,7 @@ void ServoScanner::update() {
     } else {
         _currentAngle--;
     }
-    _servo.write(_currentAngle);
+    writeCurrent();
 }
 
 void ServoScanner::releaseForBatteryRead() {
@@ -46,7 +55,7 @@ void ServoScanner::releaseForBatteryRead() {
 void ServoScanner::restoreAfterBatteryRead() {
     pinMode(_pin, OUTPUT);
     _servo.attach(_pin, 544, 2400);
-    _servo.write(_currentAngle);
+    writeCurrent();
 }
 
 void ServoScanner::lookCenter() {
