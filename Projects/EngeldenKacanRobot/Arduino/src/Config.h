@@ -19,15 +19,16 @@
 // ==========================================
 // L298N Çift Motor Sürücü Pinleri
 // ==========================================
-// Sol Motorlar
-#define PIN_ENA 5   // Sol motor PWM hız kontrolü
-#define PIN_IN1 6   // Sol motor ileri
-#define PIN_IN2 7   // Sol motor geri
-
-// Sağ Motorlar
-#define PIN_IN3 8   // Sağ motor ileri
-#define PIN_IN4 9   // Sağ motor geri
-#define PIN_ENB 10  // Sağ motor enable. Servo Timer1 PWM'i kapattığı için dijital enable kullanılır.
+// L298N kabloları:
+// IN1 -> D2, IN2 -> D4, IN3 -> D7, IN4 -> D8
+// ENB arkasındaki enable -> D5
+// Tek enable hattı iki tarafı birlikte açar.
+#define PIN_ENA 5
+#define PIN_IN1 2
+#define PIN_IN2 4
+#define PIN_IN3 7
+#define PIN_IN4 8
+#define PIN_ENB 5
 
 // ==========================================
 // Batarya ve Güç Yönetimi Pinleri (2S Li-Ion)
@@ -35,7 +36,7 @@
 // Analog okuma sırasında servo kısa süre bırakılır.
 // ==========================================
 #define PIN_BATTERY         A2
-#define PIN_BUZZER          4
+#define PIN_BUZZER          3   // D4 artık L298N IN2
 #define BATTERY_VOLT_DIV    2.0f
 #define BATTERY_MIN_VOLT    6.0f
 #define BATTERY_MAX_VOLT    8.4f

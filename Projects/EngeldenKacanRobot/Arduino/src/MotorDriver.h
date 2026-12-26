@@ -26,6 +26,7 @@ public:
 
 private:
     void writeEnable(uint8_t pin, uint8_t speed);
+    void applyEnables();
     void driveLeft(int8_t dir, uint8_t speed);
     void driveRight(int8_t dir, uint8_t speed);
 

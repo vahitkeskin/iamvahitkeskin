@@ -20,11 +20,20 @@ void MotorDriver::begin() {
 }
 
 void MotorDriver::writeEnable(uint8_t pin, uint8_t speed) {
-    // Servo Timer1 cuts PWM on pins 9 and 10. Pin 5 PWM also shares Timer0.
     // A low 2S pack cannot start the wheels through a partial enable duty.
-    // Drive both L298N enables fully on while that side is commanded to move.
+    // Drive L298N enable fully on while that side is commanded to move.
     pinMode(pin, OUTPUT);
     digitalWrite(pin, speed > 0 ? HIGH : LOW);
+}
+
+void MotorDriver::applyEnables() {
+    if (_ena == _enb) {
+        bool moving = (_leftDir != 0) || (_rightDir != 0);
+        writeEnable(_ena, moving ? 255 : 0);
+        return;
+    }
+    writeEnable(_ena, _leftDir != 0 ? _leftSpeed : 0);
+    writeEnable(_enb, _rightDir != 0 ? _rightSpeed : 0);
 }
 
 void MotorDriver::driveLeft(int8_t dir, uint8_t speed) {
@@ -35,16 +44,14 @@ void MotorDriver::driveLeft(int8_t dir, uint8_t speed) {
     if (dir > 0) {
         digitalWrite(_in1, HIGH);
         digitalWrite(_in2, LOW);
-        writeEnable(_ena, speed);
     } else if (dir < 0) {
         digitalWrite(_in1, LOW);
         digitalWrite(_in2, HIGH);
-        writeEnable(_ena, speed);
     } else {
         digitalWrite(_in1, LOW);
         digitalWrite(_in2, LOW);
-        writeEnable(_ena, 0);
     }
+    applyEnables();
 }
 
 void MotorDriver::driveRight(int8_t dir, uint8_t speed) {
@@ -55,16 +62,14 @@ void MotorDriver::driveRight(int8_t dir, uint8_t speed) {
     if (dir > 0) {
         digitalWrite(_in3, HIGH);
         digitalWrite(_in4, LOW);
-        writeEnable(_enb, speed);
     } else if (dir < 0) {
         digitalWrite(_in3, LOW);
         digitalWrite(_in4, HIGH);
-        writeEnable(_enb, speed);
     } else {
         digitalWrite(_in3, LOW);
         digitalWrite(_in4, LOW);
-        writeEnable(_enb, 0);
     }
+    applyEnables();
 }
 
 void MotorDriver::forward(uint8_t speed) {

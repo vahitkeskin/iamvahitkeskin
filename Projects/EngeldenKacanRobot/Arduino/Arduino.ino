@@ -198,7 +198,7 @@ void publishTelemetry() {
     Serial.print(F(",\"enb\":"));
     Serial.print(digitalRead(PIN_ENB));
     Serial.print(F(",\"ena\":"));
-    Serial.print((int)motors.getLeftSpeed());
+    Serial.print(digitalRead(PIN_ENA));
     Serial.print(F(",\"sv\":"));
     Serial.print(scanner.isAttached() ? 1 : 0);
     Serial.println(F("}"));
