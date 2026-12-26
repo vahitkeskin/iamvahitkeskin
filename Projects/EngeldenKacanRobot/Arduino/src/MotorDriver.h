@@ -3,6 +3,7 @@
 
 #include <Arduino.h>
 
+// Sol teker ve sağ tekeri süren motor sürücü kartı (L298N).
 class MotorDriver {
 public:
     MotorDriver(uint8_t ena, uint8_t in1, uint8_t in2,

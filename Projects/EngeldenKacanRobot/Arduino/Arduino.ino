@@ -2,21 +2,23 @@
  * @file Arduino.ino
  * @brief Otonom Engelden Kaçan Robot - UART JSON telemetri ve kumanda
  *
- * ESP32 köprüsü:
- *   Arduino pin 1 (TX) -> ESP32 D21 (RX)
- *   Arduino pin 0 (RX) -> ESP32 D22 (TX)
- *   GND -> GND
- * USB Serial ile pin 0/1 paylaşılır. ESP32 bağlıyken Arduino USB'sini çıkarın.
+ * Wi-Fi kartı (ESP32) köprüsü:
+ *   Ana kart pin 1 TX -> Wi-Fi kartı D21 RX (Arduino Uno, ESP32)
+ *   Ana kart pin 0 RX -> Wi-Fi kartı D22 TX (Arduino Uno, ESP32)
+ *   Ortak toprak GND
+ * USB Serial ile pin 0/1 paylaşılır. Wi-Fi kartı bağlıyken ana kart USB'sini çıkarın.
  */
 
 #include "src/Config.h"
 #include "src/DistanceSensor.h"
 #include "src/MotorDriver.h"
 #include "src/ServoScanner.h"
+#include "src/IrReceiver.h"
 
 DistanceSensor sensor(PIN_TRIG, PIN_ECHO);
 MotorDriver motors(PIN_ENA, PIN_IN1, PIN_IN2, PIN_IN3, PIN_IN4, PIN_ENB);
 ServoScanner scanner(PIN_SERVO);
+IrReceiver irReceiver(PIN_IR);
 
 enum RobotState {
     STATE_CRUISING        = 0,
@@ -201,6 +203,10 @@ void publishTelemetry() {
     Serial.print(digitalRead(PIN_ENA));
     Serial.print(F(",\"sv\":"));
     Serial.print(scanner.isAttached() ? 1 : 0);
+    Serial.print(F(",\"ir\":"));
+    Serial.print(irReceiver.hasCode() ? (int)irReceiver.lastCommand() : -1);
+    Serial.print(F(",\"ir_n\":"));
+    Serial.print(irReceiver.receiveCount());
     Serial.println(F("}"));
 }
 
@@ -298,6 +304,7 @@ void serviceRobot() {
     processSerialCommands();
     recoverInvalidState();
     scanner.update();
+    pollIrReceiver();
     maybePublishTelemetry();
     servicing = false;
 }
@@ -358,9 +365,9 @@ void driveFor(unsigned long durationMs) {
 }
 
 void scanUartLink() {
-    Serial.println(F("[UART] Arduino pin 1 TX -> ESP32 D21 RX"));
-    Serial.println(F("[UART] Arduino pin 0 RX -> ESP32 D22 TX"));
-    Serial.println(F("[UART] GND -> GND, 115200 8N1"));
+    Serial.println(F("[Wi-Fi kartı ESP32] Ana kart pin 1 TX -> D21 RX"));
+    Serial.println(F("[Wi-Fi kartı ESP32] Ana kart pin 0 RX -> D22 TX"));
+    Serial.println(F("[Wi-Fi kartı ESP32] Ortak toprak GND, 115200 8N1"));
     Serial.print(F("[UART] Komut sayisi: "));
     Serial.println(commandCount);
 }
@@ -467,10 +474,6 @@ void executeCommand(char* cmd) {
         autoScanEnabled = false;
         scanner.setAngle((uint8_t)targetAngle);
         publishTelemetry();
-    } else if (startsWith(cmd, "BUZZER") || startsWith(cmd, "HORN")) {
-        digitalWrite(PIN_BUZZER, HIGH);
-        delay(150);
-        digitalWrite(PIN_BUZZER, LOW);
     } else if (strcmp(cmd, "UART:SCAN") == 0 || strcmp(cmd, "SCAN") == 0 || strcmp(cmd, "I2C:SCAN") == 0) {
         scanUartLink();
     } else if (strcmp(cmd, "PINS") == 0) {
@@ -504,10 +507,8 @@ void processSerialCommands() {
 void setup() {
     Serial.begin(115200);
 
-    pinMode(PIN_BUZZER, OUTPUT);
-    digitalWrite(PIN_BUZZER, LOW);
-
     sensor.begin();
+    irReceiver.begin();
     sensor.setIdleHook(serviceRobot);
     motors.begin();
     scanner.begin();
@@ -521,14 +522,23 @@ void setup() {
     holdServo();
     sampleBeam(true);
     lastFrontDist = lastBeamDist;
-    Serial.println(F("[UART] Arduino hazir. ESP32 D21/D22/GND bekleniyor."));
-    Serial.println(F("[UART] Acilista motorlar durduruldu. START ile seyir baslar."));
+    Serial.println(F("[Wi-Fi kartı ESP32] Ana kart hazir. D21/D22/GND bekleniyor."));
+    Serial.println(F("[Tekerler] Acilista durduruldu. START ile seyir baslar."));
     publishTelemetry();
+}
+
+void pollIrReceiver() {
+    uint32_t before = irReceiver.receiveCount();
+    irReceiver.update();
+    if (irReceiver.receiveCount() != before) {
+        publishTelemetry();
+    }
 }
 
 void loop() {
     processSerialCommands();
     recoverInvalidState();
+    pollIrReceiver();
 
     if (millis() - lastBatteryReadTime >= 2000) {
         lastBatteryReadTime = millis();

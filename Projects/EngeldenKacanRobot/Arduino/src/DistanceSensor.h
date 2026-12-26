@@ -3,6 +3,7 @@
 
 #include <Arduino.h>
 
+// Ön mesafeyi ölçen mesafe sensörü (HC-SR04).
 class DistanceSensor {
 public:
     DistanceSensor(uint8_t trigPin, uint8_t echoPin);
@@ -28,7 +29,7 @@ private:
     bool _lastValid;
     void (*_idleHook)();
     const unsigned long TIMEOUT_US = 25000; // ~4 metre maksimum menzil zaman aşımı
-    const unsigned long MIN_PING_INTERVAL_MS = 60; // HC-SR04 iki ölçüm arasında en az 60 ms ister
+    const unsigned long MIN_PING_INTERVAL_MS = 60; // Mesafe sensörü (HC-SR04) iki ölçüm arasında en az 60 ms ister
 };
 
 #endif // DISTANCE_SENSOR_H

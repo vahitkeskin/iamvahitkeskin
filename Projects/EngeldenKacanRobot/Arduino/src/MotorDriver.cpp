@@ -21,7 +21,7 @@ void MotorDriver::begin() {
 
 void MotorDriver::writeEnable(uint8_t pin, uint8_t speed) {
     // A low 2S pack cannot start the wheels through a partial enable duty.
-    // Drive L298N enable fully on while that side is commanded to move.
+    // Motor sürücü kartı (L298N) enable hattını, o teker hareket ederken tam aç.
     pinMode(pin, OUTPUT);
     digitalWrite(pin, speed > 0 ? HIGH : LOW);
 }

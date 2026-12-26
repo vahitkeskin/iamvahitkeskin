@@ -1,13 +1,13 @@
 /**
  * @file esp_wifi_bridge.ino
- * @brief EK ROBOT - Wi-Fi <-> UART köprüsü
+ * @brief EK ROBOT - Wi-Fi kartı (ESP32) UART köprüsü
  *
  * [Android / iOS / Desktop / JavaForm]
  *        <-> Wi-Fi TCP 8080  veya USB seri
- *   [ ESP32 ]
- *        <-> UART 115200 (GPIO21 RX <- Arduino pin 1 TX,
- *                         GPIO22 TX -> Arduino pin 0 RX, GND ortak)
- * [ Arduino Uno ]
+ *   [ Wi-Fi kartı ESP32 ]
+ *        <-> UART 115200 (D21 RX <- ana kart pin 1 TX,
+ *                         D22 TX -> ana kart pin 0 RX, GND ortak)
+ * [ Ana kart Arduino Uno ]
  *
  * USB veya TCP üzerinden:
  *   WIFI:SET:<SSID>:<PASS>
@@ -210,7 +210,6 @@ void replyTo(WiFiClient* client, const String& data) {
 String mapRobotCommand(String cmd) {
     String upper = cmd;
     upper.toUpperCase();
-    if (upper == "HORN") return "BUZZER";
     if (upper == "ESTOP" || upper == "EMERGENCY") return "STOP";
     return cmd;
 }
@@ -282,13 +281,13 @@ void setup() {
     Serial.begin(115200);
     delay(300);
     Serial.println("\n==========================================");
-    Serial.println("  EK ROBOT - WI-FI <-> UART BRIDGE");
+    Serial.println("  EK ROBOT - Wi-Fi kartı (ESP32) UART köprüsü");
     Serial.println("==========================================");
 
     RobotSerial.begin(UART_BAUD_RATE, SERIAL_8N1, ESP_RX_PIN, ESP_TX_PIN);
     RobotSerial.setTimeout(25);
     Serial.setTimeout(25);
-    Serial.printf("[Robot UART] RX=GPIO%d TX=GPIO%d baud=%lu\n", ESP_RX_PIN, ESP_TX_PIN, UART_BAUD_RATE);
+    Serial.printf("[Ana kart UART] Wi-Fi kartı RX=D%d TX=D%d baud=%lu (ESP32)\n", ESP_RX_PIN, ESP_TX_PIN, UART_BAUD_RATE);
 
     loadCredentials();
     if (staFromUser) {

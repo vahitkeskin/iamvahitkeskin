@@ -4,25 +4,27 @@
 #include <Arduino.h>
 
 // ==========================================
-// HC-SR04 Ultrasonik Mesafe Sensörü Pinleri
-// TRIG: Sensor Shield A1 S hattı
-// ECHO: Sensor Shield A0 S hattı
+// Mesafe sensörü (HC-SR04)
+// TRIG ölçümü başlatır: sensör kartı A1 S (Sensor Shield V5)
+// ECHO ölçümü geri verir: sensör kartı A0 S (Sensor Shield V5)
 // ==========================================
 #define PIN_TRIG A1
 #define PIN_ECHO A0
 
 // ==========================================
-// SG90 Servo Motor Pini (Sensör Tarama)
+// Mesafeyi taşıyan servo (SG90)
+// Sinyal: sensör kartı A2 S (Sensor Shield V5)
 // ==========================================
-#define PIN_SERVO A2  // Sensor Shield A2 S hattı, SG90 sinyal
+#define PIN_SERVO A2
 
 // ==========================================
-// L298N Çift Motor Sürücü Pinleri
+// Motor sürücü kartı (L298N)
+// Sol teker yönü: IN1 D2 S, IN2 D4 S
+// Sağ teker yönü: IN3 D7 S, IN4 D8 S
+// Tekerleri açan enable: ENB D5 S
+// Sol teker enable kapağı (ENA) kartta takılı kalır
+// Tek enable hattı iki tekeri birlikte açar
 // ==========================================
-// L298N kabloları:
-// IN1 -> D2, IN2 -> D4, IN3 -> D7, IN4 -> D8
-// ENB arkasındaki enable -> D5
-// Tek enable hattı iki tarafı birlikte açar.
 #define PIN_ENA 5
 #define PIN_IN1 2
 #define PIN_IN2 4
@@ -31,12 +33,13 @@
 #define PIN_ENB 5
 
 // ==========================================
-// Batarya ve Güç Yönetimi Pinleri (2S Li-Ion)
-// A2 hem servo sinyali hem de pil bölücüsüdür.
+// Pil ölçümü (2S 18650) ve kızılötesi alıcı (VS1838B)
+// A2 hem mesafeyi taşıyan servo sinyali hem pil bölücüsüdür.
 // Analog okuma sırasında servo kısa süre bırakılır.
+// Kızılötesi alıcı sinyali: D3 (VS1838B)
 // ==========================================
 #define PIN_BATTERY         A2
-#define PIN_BUZZER          3   // D4 artık L298N IN2
+#define PIN_IR              3
 #define BATTERY_VOLT_DIV    2.0f
 #define BATTERY_MIN_VOLT    6.0f
 #define BATTERY_MAX_VOLT    8.4f
@@ -44,10 +47,10 @@
 #define BATTERY_VALID_MAX   8.8f
 
 // ==========================================
-// ESP32 UART köprüsü (Sensor Shield 0/1 S hattı)
-// Arduino pin 1 TX -> ESP32 D21 RX
-// Arduino pin 0 RX -> ESP32 D22 TX
-// GND -> GND, 115200 8N1
+// Wi-Fi kartı (ESP32) UART köprüsü
+// Ana kart pin 1 TX -> Wi-Fi kartı D21 RX (Arduino Uno, ESP32)
+// Ana kart pin 0 RX -> Wi-Fi kartı D22 TX (Arduino Uno, ESP32)
+// Ortak toprak GND, 115200 8N1
 // ==========================================
 #define UART_BAUD_RATE      115200
 #define ESP_RX_PIN          21
@@ -64,7 +67,7 @@
 #define SPEED_REVERSE       160 // Geri manevra hızı (0-255 PWM)
 
 // ==========================================
-// Servo Açı Parametreleri
+// Mesafeyi taşıyan servo açıları (SG90)
 // ==========================================
 #define SERVO_CENTER_ANGLE  90
 #define SERVO_RIGHT_ANGLE   20

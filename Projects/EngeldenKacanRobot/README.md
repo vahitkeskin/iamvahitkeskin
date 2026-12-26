@@ -26,13 +26,14 @@ Uygulama çalışma anında tek tıkla anlık olarak arayüz temasını ve dilin
 EngeldenKacanRobot/
 ├── 📁 Arduino/                     # Mikrodenetleyici Gömülü Yazılımı (C++/Wire.h)
 │   ├── Arduino.ino                 # Ana döngü, FSM ve UART JSON telemetri
-│   ├── esp_wifi_bridge/            # ESP32 Wi-Fi <-> UART köprüsü (D21/D22, TCP 8080)
+│   ├── esp_wifi_bridge/            # Wi-Fi kartı köprüsü (ESP32, D21/D22, TCP 8080)
 │   └── src/
 │       ├── Config.h                # Pin, hız ve eşik tanımlamaları
 │       ├── I2CComm.h/cpp           # Eski I2C katmanı (UART hattında kullanılmaz)
-│       ├── DistanceSensor.h/cpp    # HC-SR04 medyan filtreli mesafe ölçümü
-│       ├── MotorDriver.h/cpp       # L298N H-Köprüsü motor hız/yön sürücüsü
-│       └── ServoScanner.h/cpp      # SG90 servo motor açı ve tarama sürücüsü
+│       ├── DistanceSensor.h/cpp    # Mesafe sensörü ölçümü (HC-SR04)
+│       ├── MotorDriver.h/cpp       # Sol teker ve sağ teker sürücüsü (L298N)
+│       ├── ServoScanner.h/cpp      # Mesafeyi taşıyan servo (SG90)
+│       └── IrReceiver.h/cpp        # Kızılötesi alıcı, NEC çözümü (VS1838B)
 │
 ├── 📁 JavaForm/                    # Çapraz Platform Masaüstü (Win, Mac, Linux)
 │   ├── src/com/engeldenkacan/
@@ -67,16 +68,45 @@ EngeldenKacanRobot/
 
 ---
 
+## 🔌 Jumper haritası
+
+Sensör kartı (Sensor Shield V5) üzerinde her pin için **S** sinyal, **V** 5V, **G** GND'dir. Buzzer yoktur. D3, kızılötesi alıcı sinyaline ayrılmıştır.
+
+| Parça | Teknik ad | Uç | Sensör kartı |
+|:---|:---|:---|:---|
+| Mesafe sensörü | HC-SR04 | VCC | herhangi bir V |
+| Mesafe sensörü | HC-SR04 | GND | herhangi bir G |
+| Mesafe sensörü | HC-SR04 | TRIG | A1 S |
+| Mesafe sensörü | HC-SR04 | ECHO | A0 S |
+| Mesafeyi taşıyan servo | SG90 | sinyal | A2 S |
+| Mesafeyi taşıyan servo | SG90 | kırmızı | A2 V |
+| Mesafeyi taşıyan servo | SG90 | kahverengi | A2 G |
+| Motor sürücü kartı, sol teker | L298N | IN1 | D2 S |
+| Motor sürücü kartı, sol teker | L298N | IN2 | D4 S |
+| Motor sürücü kartı, sağ teker | L298N | IN3 | D7 S |
+| Motor sürücü kartı, sağ teker | L298N | IN4 | D8 S |
+| Motor sürücü kartı, teker enable | L298N | ENB | D5 S |
+| Motor sürücü kartı, sol teker enable kapağı | L298N | ENA | Shield'e bağlanmaz. Karttaki ENA kapağı takılı kalır |
+| Motor sürücü kartı | L298N | GND | Ana kart GND (Arduino Uno) |
+| Kızılötesi alıcı | VS1838B | S | D3 S |
+| Kızılötesi alıcı | VS1838B | + | D3 V |
+| Kızılötesi alıcı | VS1838B | − | D3 G |
+| Wi-Fi kartı | ESP32 | D21 | Shield 1 S |
+| Wi-Fi kartı | ESP32 | D22 | Shield 0 S |
+| Wi-Fi kartı | ESP32 | GND | Shield POWER GND |
+
+Kızılötesi alıcı (VS1838B) NEC kumanda kodunu çözer ve telemetriye `ir` (son komut baytı, yoksa `-1`) ile `ir_n` (alınan çerçeve sayısı) olarak yazar. Kumanda tuşları tekerleri sürmez.
+
 ## 🔌 Canlı UART ve Wi-Fi Hattı
 
 Sinyal ile doğrulanan bağlantı:
 
-- Sensor Shield **1 / S** → ESP32 **D21** (Arduino TX → ESP32 RX)
-- Sensor Shield **0 / S** → ESP32 **D22** (Arduino RX → ESP32 TX)
-- Sensor Shield **GND** → ESP32 **GND**
+- Ana kart pin 1 S (Arduino Uno) → Wi-Fi kartı D21 (ESP32)
+- Ana kart pin 0 S (Arduino Uno) → Wi-Fi kartı D22 (ESP32)
+- Sensör kartı POWER GND → Wi-Fi kartı GND (ESP32)
 - UART **115200 8N1**, TCP **8080**
 
-Telemetri JSON alanları: `front`, `angle`, `state`, `left`, `right`, `vbat`, `bat`, `bat_ok`, `chg`, `usb`, `vcc`, `adc`.
+Telemetri JSON alanları: `front`, `angle`, `state`, `left`, `right`, `vbat`, `bat`, `bat_ok`, `chg`, `usb`, `vcc`, `adc`, `ir`, `ir_n`.
 Durum kodları: `0` seyir, `1` kaçınma, `2` stop, `3` manuel.
 
 Mobil uygulama ESP32'ye TCP ile bağlanır, `WIFI:SET` ile ağı yazar, `START` / `STOP` / `DRIVE` / `SERVO` ile robotu yönetir ve canlı telemetriyi izler.

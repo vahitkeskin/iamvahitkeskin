@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <Servo.h>
 
+// Mesafe sensörünü taşıyan servo (SG90).
 class ServoScanner {
 public:
     ServoScanner(uint8_t pin);
