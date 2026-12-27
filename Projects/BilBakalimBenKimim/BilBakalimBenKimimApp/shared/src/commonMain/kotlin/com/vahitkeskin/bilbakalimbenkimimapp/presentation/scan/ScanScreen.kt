@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,9 +21,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import com.vahitkeskin.bilbakalimbenkimimapp.domain.model.IdentificationResult
 import com.vahitkeskin.bilbakalimbenkimimapp.presentation.components.PhotoImage
@@ -38,11 +42,26 @@ fun ScanScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val pickImage = rememberImagePicker(viewModel::scanGallery)
+    val scrollState = rememberScrollState()
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    fun hideKeyboard() {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
+
+    LaunchedEffect(state.result, state.errorMessage) {
+        if (state.result != null || state.errorMessage != null) {
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .verticalScroll(scrollState)
             .padding(16.dp),
     ) {
         OutlinedButton(onClick = onBack) { Text("Geri") }
@@ -54,7 +73,7 @@ fun ScanScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(280.dp)
+                    .height(220.dp)
                     .clip(RoundedCornerShape(16.dp)),
             ) {
                 CameraPreview(
@@ -64,7 +83,10 @@ fun ScanScreen(
             }
             Spacer(Modifier.height(12.dp))
             Button(
-                onClick = viewModel::scanCamera,
+                onClick = {
+                    hideKeyboard()
+                    viewModel.scanCamera()
+                },
                 enabled = !state.isBusy,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -76,7 +98,10 @@ fun ScanScreen(
 
         Spacer(Modifier.height(12.dp))
         OutlinedButton(
-            onClick = pickImage,
+            onClick = {
+                hideKeyboard()
+                pickImage()
+            },
             enabled = !state.isBusy,
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -94,7 +119,10 @@ fun ScanScreen(
         )
         Spacer(Modifier.height(8.dp))
         Button(
-            onClick = viewModel::scanWeb,
+            onClick = {
+                hideKeyboard()
+                viewModel.scanWeb()
+            },
             enabled = !state.isBusy,
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -125,7 +153,7 @@ private fun ResultCard(result: IdentificationResult) {
         when (result) {
             is IdentificationResult.Matched -> {
                 Text("Bu kişi: ${result.match.person.name}", style = MaterialTheme.typography.titleLarge)
-                Text("Benzerlik: %${(result.match.similarity * 100).roundToInt()}")
+                Text("Benzerlik: %${result.match.similarity.toPercent()}")
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PhotoImage(
                         bytes = result.scannedImage.bytes,
@@ -146,7 +174,7 @@ private fun ResultCard(result: IdentificationResult) {
             is IdentificationResult.Unknown -> {
                 Text("Kayıtlı kişiler arasında eşleşme yok.", style = MaterialTheme.typography.titleLarge)
                 result.closest?.let {
-                    Text("En yakın kayıt: ${it.person.name} (%${(it.similarity * 100).roundToInt()})")
+                    Text("En yakın kayıt: ${it.person.name} (%${it.similarity.toPercent()})")
                 }
                 PhotoImage(
                     bytes = result.scannedImage.bytes,
@@ -162,3 +190,5 @@ private fun ResultCard(result: IdentificationResult) {
         }
     }
 }
+
+private fun Float.toPercent(): Int = (coerceIn(0f, 1f) * 100).roundToInt()

@@ -26,15 +26,31 @@ export function Header({
   queueCount,
 }: HeaderProps) {
   return (
-    <header className="glass z-20 mx-3 mt-3 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-[24px] px-4 py-3">
-      <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--muted)]">
-          Baskı stüdyosu
-        </p>
-        <h1 className="text-xl font-semibold tracking-tight">CutSheet</h1>
+    <header className="glass z-20 mx-2 mt-[max(0.5rem,env(safe-area-inset-top))] flex shrink-0 flex-col gap-2 rounded-[22px] px-3 py-2.5 sm:mx-3 sm:mt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:rounded-[24px] sm:px-4 sm:py-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)] sm:text-[11px] sm:tracking-[0.22em]">
+            Baskı stüdyosu
+          </p>
+          <h1 className="text-lg font-semibold tracking-tight sm:text-xl">VKCutSheet</h1>
+        </div>
+        <div className="flex shrink-0 rounded-full bg-black/5 p-1 dark:bg-white/8 sm:hidden">
+          {THEMES.map((theme) => (
+            <button
+              key={theme.id}
+              type="button"
+              className={`pressable min-h-9 rounded-full px-2 py-1.5 text-[11px] font-semibold min-[360px]:px-2.5 min-[360px]:text-xs ${
+                preference === theme.id ? "bg-[var(--accent)] text-white" : "text-[var(--muted)]"
+              }`}
+              onClick={() => onThemeChange(theme.id)}
+            >
+              {theme.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="flex rounded-full bg-black/5 p-1 dark:bg-white/8">
+      <div className="hidden rounded-full bg-black/5 p-1 dark:bg-white/8 sm:flex">
         {THEMES.map((theme) => (
           <button
             key={theme.id}
@@ -49,10 +65,10 @@ export function Header({
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
         <button
           type="button"
-          className="pressable rounded-full bg-[var(--accent)] px-3.5 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          className="pressable min-h-11 rounded-full bg-[var(--accent)] px-2 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:px-3.5"
           onClick={onExportPdf}
           disabled={busy}
         >
@@ -60,7 +76,7 @@ export function Header({
         </button>
         <button
           type="button"
-          className="pressable rounded-full bg-black/8 px-3.5 py-2 text-sm font-semibold dark:bg-white/10 disabled:opacity-50"
+          className="pressable min-h-11 rounded-full bg-black/8 px-2 py-2 text-sm font-semibold dark:bg-white/10 disabled:opacity-50 sm:px-3.5"
           onClick={onExportZip}
           disabled={busy || queueCount === 0}
         >
@@ -68,7 +84,7 @@ export function Header({
         </button>
         <button
           type="button"
-          className="pressable rounded-full bg-black/8 px-3.5 py-2 text-sm font-semibold dark:bg-white/10 disabled:opacity-50"
+          className="pressable min-h-11 rounded-full bg-black/8 px-2 py-2 text-sm font-semibold dark:bg-white/10 disabled:opacity-50 sm:px-3.5"
           onClick={onPrint}
           disabled={busy || queueCount === 0}
         >

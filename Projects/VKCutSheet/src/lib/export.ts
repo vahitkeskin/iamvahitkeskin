@@ -11,15 +11,26 @@ function copyBytes(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   return copy;
 }
 
+function isIosDevice(): boolean {
+  const ua = navigator.userAgent;
+  const iOs = /iPad|iPhone|iPod/.test(ua);
+  const iPadOs = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  return iOs || iPadOs;
+}
+
 export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = filename;
+  anchor.rel = "noopener";
+  if (isIosDevice()) {
+    anchor.target = "_blank";
+  }
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
 export async function renderSheetPdf(
@@ -64,7 +75,7 @@ export async function downloadBatchZip(
 }
 
 export function applyPrintPageSize(paper: SizeMm): void {
-  const styleId = "cutsheet-page-size";
+  const styleId = "vkcutsheet-page-size";
   const existing = document.getElementById(styleId);
   const css = `@page { size: ${paper.widthMm}mm ${paper.heightMm}mm; margin: 0; }`;
   if (existing) {

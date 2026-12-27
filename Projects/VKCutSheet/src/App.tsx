@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { Inspector } from "./components/Inspector";
@@ -7,9 +8,12 @@ import { useStudio } from "./hooks/useStudio";
 import { useTheme } from "./hooks/useTheme";
 import { centerFrame, resolveFrameSize } from "./lib/layout";
 
+type MobilePanel = "preview" | "settings";
+
 export default function App() {
   const theme = useTheme();
   const studio = useStudio();
+  const [mobilePanel, setMobilePanel] = useState<MobilePanel>("preview");
 
   return (
     <div className="relative min-h-screen">
@@ -19,7 +23,7 @@ export default function App() {
         <span />
       </div>
 
-      <div className="app-chrome relative z-10 flex h-dvh flex-col overflow-hidden">
+      <div className="app-chrome relative z-10 flex h-dvh max-h-dvh flex-col overflow-hidden">
         <Header
           preference={theme.preference}
           onThemeChange={theme.setPreference}
@@ -34,8 +38,30 @@ export default function App() {
           queueCount={studio.queue.length}
         />
 
-        <main className="mx-3 mt-3 flex min-h-0 flex-1 flex-col gap-3 overflow-auto pb-3 md:flex-row md:overflow-hidden">
+        <div className="mx-2 mt-2 grid grid-cols-2 gap-1 rounded-full bg-black/5 p-1 dark:bg-white/8 md:hidden">
+          <button
+            type="button"
+            className={`pressable min-h-11 rounded-full text-sm font-semibold ${
+              mobilePanel === "preview" ? "bg-[var(--accent)] text-white" : "text-[var(--muted)]"
+            }`}
+            onClick={() => setMobilePanel("preview")}
+          >
+            Önizleme
+          </button>
+          <button
+            type="button"
+            className={`pressable min-h-11 rounded-full text-sm font-semibold ${
+              mobilePanel === "settings" ? "bg-[var(--accent)] text-white" : "text-[var(--muted)]"
+            }`}
+            onClick={() => setMobilePanel("settings")}
+          >
+            Ayarlar
+          </button>
+        </div>
+
+        <main className="mx-2 mt-2 flex min-h-0 flex-1 flex-col gap-2 overflow-hidden pb-2 sm:mx-3 sm:mt-3 sm:gap-3 sm:pb-3 md:flex-row">
           <Inspector
+            className={mobilePanel === "settings" ? "min-h-0 flex-1" : "max-md:hidden"}
             settings={studio.settings}
             onSettingsChange={studio.updateSettings}
             queue={studio.queue}
@@ -50,7 +76,11 @@ export default function App() {
             onRemove={studio.removeImage}
             onReorder={studio.reorderImage}
           />
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+          <div
+            className={`min-h-0 min-w-0 flex-1 flex-col gap-2 sm:gap-3 ${
+              mobilePanel === "preview" ? "flex" : "hidden md:flex"
+            }`}
+          >
             <PreviewStage
               paper={studio.paper}
               frame={studio.frame}
@@ -61,7 +91,7 @@ export default function App() {
               fits={studio.fits}
             />
             {studio.busyLabel || studio.status || studio.error ? (
-              <div className="glass rounded-[20px] px-4 py-2.5 text-sm">
+              <div className="glass shrink-0 rounded-[18px] px-3 py-2 text-sm sm:rounded-[20px] sm:px-4 sm:py-2.5">
                 {studio.busyLabel ? <p>{studio.busyLabel}</p> : null}
                 {studio.error ? <p className="text-[var(--danger)]">{studio.error}</p> : null}
                 {!studio.busyLabel && studio.status ? (

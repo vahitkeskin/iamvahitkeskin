@@ -1,8 +1,9 @@
 (function () {
-  var storageKey = "cutsheet-theme";
+  var storageKey = "vkcutsheet-theme";
+  var legacyKey = "cutsheet-theme";
   var preference = "system";
   try {
-    var stored = localStorage.getItem(storageKey);
+    var stored = localStorage.getItem(storageKey) || localStorage.getItem(legacyKey);
     if (stored === "light" || stored === "dark" || stored === "system") {
       preference = stored;
     }

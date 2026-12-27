@@ -32,6 +32,8 @@ fun App(container: AppContainer = remember { AppContainer() }) {
             contentColor = MaterialTheme.colorScheme.onBackground,
         ) {
         var screen by remember { mutableStateOf<AppScreen>(AppScreen.Home) }
+        var scanSession by remember { mutableStateOf(0) }
+        var registerSession by remember { mutableStateOf(0) }
         val modifier = Modifier
             .fillMaxSize()
             .safeContentPadding()
@@ -42,14 +44,20 @@ fun App(container: AppContainer = remember { AppContainer() }) {
                 androidx.compose.foundation.layout.Box(modifier) {
                     HomeScreen(
                         viewModel = viewModel,
-                        onScan = { screen = AppScreen.Scan },
-                        onRegister = { screen = AppScreen.Register },
+                        onScan = {
+                            scanSession += 1
+                            screen = AppScreen.Scan
+                        },
+                        onRegister = {
+                            registerSession += 1
+                            screen = AppScreen.Register
+                        },
                         onPeople = { screen = AppScreen.People },
                     )
                 }
             }
             AppScreen.Scan -> {
-                val viewModel = viewModel {
+                val viewModel = viewModel(key = "scan-$scanSession") {
                     ScanViewModel(container.identifyPerson, container.identifyPersonFromUrl)
                 }
                 androidx.compose.foundation.layout.Box(modifier) {
@@ -57,7 +65,7 @@ fun App(container: AppContainer = remember { AppContainer() }) {
                 }
             }
             AppScreen.Register -> {
-                val viewModel = viewModel {
+                val viewModel = viewModel(key = "register-$registerSession") {
                     RegisterViewModel(container.registerPerson, container.loadImageFromUrl)
                 }
                 androidx.compose.foundation.layout.Box(modifier) {

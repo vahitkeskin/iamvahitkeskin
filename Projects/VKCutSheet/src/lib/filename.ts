@@ -23,5 +23,5 @@ export function previewPdfFilename(now = new Date()): string {
 
 export function createZipFilename(now = new Date()): string {
   const stamp = `${pad(now.getHours(), 2)}.${pad(now.getMinutes(), 2)}.${pad(now.getSeconds(), 2)}.${pad(now.getMilliseconds(), 3)}`;
-  return `cutsheet${stamp}.zip`;
+  return `vkcutsheet${stamp}.zip`;
 }

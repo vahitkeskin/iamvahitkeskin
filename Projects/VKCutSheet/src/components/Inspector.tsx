@@ -26,6 +26,7 @@ interface InspectorProps {
   onLoadSample: () => void;
   onRemove: (id: string) => void;
   onReorder: (fromIndex: number, toIndex: number) => void;
+  className?: string;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -47,6 +48,7 @@ export function Inspector({
   onLoadSample,
   onRemove,
   onReorder,
+  className,
 }: InspectorProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -59,7 +61,9 @@ export function Inspector({
   };
 
   return (
-    <aside className="glass flex w-full flex-col gap-6 overflow-auto rounded-[28px] p-4 md:h-full md:w-[340px] md:shrink-0">
+    <aside
+      className={`glass flex w-full flex-col gap-5 overflow-auto rounded-[22px] p-3 sm:gap-6 sm:rounded-[28px] sm:p-4 md:h-full md:w-[340px] md:shrink-0 ${className ?? ""}`}
+    >
       <Section title="Görseller">
         <div
           className={`rounded-[22px] border border-dashed px-4 py-6 text-center transition ${
@@ -74,19 +78,19 @@ export function Inspector({
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
         >
-          <p className="text-sm font-medium">Sürükleyip bırakın veya dosya seçin</p>
+          <p className="text-sm font-medium">Galeriden seçin veya dosya bırakın</p>
           <p className="mt-1 text-xs text-[var(--muted)]">PNG, JPG, JPEG, WEBP, BMP</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <button
               type="button"
-              className="pressable rounded-full bg-[var(--accent)] px-3.5 py-2 text-sm font-semibold text-white"
+              className="pressable min-h-11 rounded-full bg-[var(--accent)] px-3.5 py-2 text-sm font-semibold text-white"
               onClick={() => inputRef.current?.click()}
             >
               Dosya seç
             </button>
             <button
               type="button"
-              className="pressable rounded-full bg-black/8 px-3.5 py-2 text-sm font-semibold dark:bg-white/10"
+              className="pressable min-h-11 rounded-full bg-black/8 px-3.5 py-2 text-sm font-semibold dark:bg-white/10"
               onClick={onLoadSample}
             >
               Galata Kulesi örneği
@@ -95,7 +99,7 @@ export function Inspector({
           <input
             ref={inputRef}
             type="file"
-            accept={ACCEPTED_EXTENSIONS.join(",")}
+            accept={`${ACCEPTED_EXTENSIONS.join(",")},image/png,image/jpeg,image/webp,image/bmp`}
             multiple
             hidden
             onChange={(event) => {
@@ -126,7 +130,7 @@ export function Inspector({
                   }
                   dragIndex.current = null;
                 }}
-                className={`flex items-center gap-3 rounded-2xl px-2 py-2 ${
+                className={`flex flex-wrap items-center gap-2 rounded-2xl px-2 py-2 sm:flex-nowrap sm:gap-3 ${
                   selectedId === item.id ? "bg-[var(--accent-soft)]" : "bg-black/4 dark:bg-white/5"
                 }`}
               >
@@ -139,10 +143,10 @@ export function Inspector({
                     </span>
                   </span>
                 </button>
-                <div className="flex flex-col gap-1">
+                <div className="ml-auto flex items-center gap-1">
                   <button
                     type="button"
-                    className="pressable rounded-lg px-2 text-xs text-[var(--muted)]"
+                    className="pressable min-h-10 rounded-lg px-2 text-xs text-[var(--muted)]"
                     onClick={() => onReorder(index, index - 1)}
                     disabled={index === 0}
                   >
@@ -150,20 +154,20 @@ export function Inspector({
                   </button>
                   <button
                     type="button"
-                    className="pressable rounded-lg px-2 text-xs text-[var(--muted)]"
+                    className="pressable min-h-10 rounded-lg px-2 text-xs text-[var(--muted)]"
                     onClick={() => onReorder(index, index + 1)}
                     disabled={index === queue.length - 1}
                   >
                     Aşağı
                   </button>
+                  <button
+                    type="button"
+                    className="pressable min-h-10 rounded-full px-2 py-1 text-xs font-semibold text-[var(--danger)]"
+                    onClick={() => onRemove(item.id)}
+                  >
+                    Kaldır
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="pressable rounded-full px-2 py-1 text-xs font-semibold text-[var(--danger)]"
-                  onClick={() => onRemove(item.id)}
-                >
-                  Kaldır
-                </button>
               </div>
             ))
           )}
@@ -184,7 +188,7 @@ export function Inspector({
           <option value="custom">Özel (cm/mm)</option>
         </select>
         {settings.paperPreset === "custom" ? (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
             <select
               className="field"
               value={settings.customPaperUnit}
@@ -235,7 +239,7 @@ export function Inspector({
           <option value="custom">Özel</option>
         </select>
         {settings.framePreset === "custom" ? (
-          <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
+          <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-[1fr_1fr_auto]">
             <input
               className="field"
               type="number"
@@ -260,7 +264,7 @@ export function Inspector({
             />
             <button
               type="button"
-              className="pressable rounded-[14px] bg-black/8 px-3 text-sm font-semibold dark:bg-white/10"
+              className="pressable col-span-2 min-h-11 rounded-[14px] bg-black/8 px-3 text-sm font-semibold dark:bg-white/10 min-[380px]:col-span-1"
               onClick={() =>
                 onSettingsChange({
                   customFrameWidthCm: settings.customFrameHeightCm,
@@ -282,14 +286,14 @@ export function Inspector({
             type="button"
             role="switch"
             aria-checked={settings.borderEnabled}
-            className={`pressable relative h-7 w-12 rounded-full ${
+            className={`pressable relative h-8 w-14 shrink-0 rounded-full ${
               settings.borderEnabled ? "bg-[var(--accent)]" : "bg-black/20 dark:bg-white/20"
             }`}
             onClick={() => onSettingsChange({ borderEnabled: !settings.borderEnabled })}
           >
             <span
-              className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition ${
-                settings.borderEnabled ? "left-[22px]" : "left-0.5"
+              className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition ${
+                settings.borderEnabled ? "left-7" : "left-1"
               }`}
             />
           </button>
@@ -302,7 +306,7 @@ export function Inspector({
                 <button
                   key={style}
                   type="button"
-                  className={`pressable flex items-center justify-between rounded-2xl px-3 py-2 text-sm ${
+                  className={`pressable flex min-h-11 items-center justify-between rounded-2xl px-3 py-2 text-sm ${
                     settings.borderStyle === style
                       ? "bg-[var(--accent-soft)] font-semibold"
                       : "bg-black/4 dark:bg-white/5"
@@ -354,7 +358,7 @@ export function Inspector({
             <button
               key={mode}
               type="button"
-              className={`pressable rounded-2xl px-3 py-2 text-left ${
+              className={`pressable min-h-11 rounded-2xl px-3 py-2 text-left ${
                 settings.fitMode === mode ? "bg-[var(--accent-soft)]" : "bg-black/4 dark:bg-white/5"
               }`}
               onClick={() => onSettingsChange({ fitMode: mode })}

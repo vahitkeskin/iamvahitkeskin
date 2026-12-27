@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../constants";
+import { DEFAULT_SETTINGS, LEGACY_SETTINGS_STORAGE_KEY, SETTINGS_STORAGE_KEY } from "../constants";
 import type {
   BorderStyle,
   FitMode,
@@ -54,7 +54,7 @@ function readString(value: unknown, fallback: string): string {
 
 export function readStoredSettings(): StudioSettings {
   try {
-    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY) ?? localStorage.getItem(LEGACY_SETTINGS_STORAGE_KEY);
     if (!raw) {
       return DEFAULT_SETTINGS;
     }

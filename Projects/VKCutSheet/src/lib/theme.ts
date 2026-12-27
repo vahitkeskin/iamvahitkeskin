@@ -1,4 +1,4 @@
-import { THEME_STORAGE_KEY } from "../constants";
+import { LEGACY_THEME_STORAGE_KEY, THEME_STORAGE_KEY } from "../constants";
 import type { ThemePreference } from "../types";
 
 export function isThemePreference(value: string | null): value is ThemePreference {
@@ -7,7 +7,7 @@ export function isThemePreference(value: string | null): value is ThemePreferenc
 
 export function readStoredTheme(): ThemePreference {
   try {
-    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    const stored = localStorage.getItem(THEME_STORAGE_KEY) ?? localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
     return isThemePreference(stored) ? stored : "system";
   } catch {
     return "system";

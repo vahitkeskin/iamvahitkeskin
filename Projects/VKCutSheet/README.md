@@ -1,6 +1,8 @@
-# CutSheet
+# VKCutSheet
 
-CutSheet, görselleri milimetrik kesim çerçeveli baskı sayfalarına dönüştüren etkileşimli bir stüdyodur. Varsayılan iş akışı A4 kağıt üzerinde ortalanmış 20 × 20 cm çerçeve, kesikli makas kenarlığı ve kutuya tam sığdırmadır.
+VKCutSheet, görselleri milimetrik kesim çerçeveli baskı sayfalarına dönüştüren etkileşimli bir stüdyodur. Varsayılan iş akışı A4 kağıt üzerinde ortalanmış 20 × 20 cm çerçeve, kesikli makas kenarlığı ve kutuya tam sığdırmadır.
+
+Canlı sürüm: [Projects/VKCutSheet/dist/index.html](https://vahitkeskin.github.io/iamvahitkeskin/Projects/VKCutSheet/dist/index.html)
 
 ## Özellikler
 
@@ -13,6 +15,7 @@ CutSheet, görselleri milimetrik kesim çerçeveli baskı sayfalarına dönüşt
 - Canlı önizleme, yakınlaştırma ve mm/cm kılavuzları
 - `pdf-lib` ile tek sayfalık PDF, JSZip ile toplu ZIP, yazdırma
 - Açık / Kapalı / Sistem teması ve iPhone cam arayüzü
+- Android ve iOS telefon/tablet yerleşimi
 
 ## Kurulum
 
@@ -28,4 +31,4 @@ npm run typecheck
 npm run build
 ```
 
-PDF dosya adları `imageHH.MM.SS.mmm.pdf` biçimindedir. Yazdırırken ölçeği %100 seçin.
+GitHub Pages için `dist/` klasörü yayınlanır. PDF dosya adları `imageHH.MM.SS.mmm.pdf` biçimindedir. Yazdırırken ölçeği %100 seçin.

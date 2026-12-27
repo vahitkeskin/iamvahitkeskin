@@ -47,9 +47,9 @@ export function PreviewStage({
     }
 
     const update = () => {
-      const padding = 48;
-      const availableWidth = Math.max(120, node.clientWidth - padding);
-      const availableHeight = Math.max(120, node.clientHeight - padding);
+      const padding = node.clientWidth < 480 ? 24 : 48;
+      const availableWidth = Math.max(96, node.clientWidth - padding);
+      const availableHeight = Math.max(96, node.clientHeight - padding);
       const paperWidthPx = (paper.widthMm / 25.4) * 96;
       const paperHeightPx = (paper.heightMm / 25.4) * 96;
       setFitScale(Math.min(availableWidth / paperWidthPx, availableHeight / paperHeightPx, 1));
@@ -64,18 +64,18 @@ export function PreviewStage({
   const scale = zoom === "fit" ? fitScale : zoom;
 
   return (
-    <section className="glass flex min-h-[460px] flex-1 flex-col overflow-hidden rounded-[28px] md:min-h-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] px-4 py-3">
-        <div>
+    <section className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] sm:rounded-[28px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
+        <div className="min-w-0">
           <p className="text-sm font-semibold">Canlı sayfa önizlemesi</p>
-          <p className="text-xs text-[var(--muted)]">Dosya adı: {filename}</p>
+          <p className="truncate text-xs text-[var(--muted)]">Dosya adı: {filename}</p>
         </div>
-        <div className="flex rounded-full bg-black/5 p-1 dark:bg-white/8">
+        <div className="flex max-w-full overflow-x-auto rounded-full bg-black/5 p-1 dark:bg-white/8">
           {ZOOM_OPTIONS.map((option) => (
             <button
               key={String(option.id)}
               type="button"
-              className={`pressable rounded-full px-3 py-1.5 text-xs font-medium ${
+              className={`pressable min-h-9 shrink-0 rounded-full px-2.5 py-1.5 text-xs font-medium sm:px-3 ${
                 zoom === option.id ? "bg-[var(--accent)] text-white" : "text-[var(--muted)]"
               }`}
               onClick={() => onZoomChange(option.id)}
@@ -87,12 +87,15 @@ export function PreviewStage({
       </div>
 
       {!fits ? (
-        <div className="mx-4 mt-3 rounded-2xl bg-[color-mix(in_srgb,var(--danger)_16%,transparent)] px-3 py-2 text-sm text-[var(--danger)]">
+        <div className="mx-3 mt-3 rounded-2xl bg-[color-mix(in_srgb,var(--danger)_16%,transparent)] px-3 py-2 text-sm text-[var(--danger)] sm:mx-4">
           Kesim çerçevesi seçilen kağıda sığmıyor. Ölçüleri küçültün veya kağıdı büyütün.
         </div>
       ) : null}
 
-      <div ref={stageRef} className="relative flex flex-1 items-center justify-center overflow-auto p-6">
+      <div
+        ref={stageRef}
+        className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto p-3 sm:p-6"
+      >
         <div
           style={{
             width: `${(paper.widthMm / 25.4) * 96 * scale}px`,

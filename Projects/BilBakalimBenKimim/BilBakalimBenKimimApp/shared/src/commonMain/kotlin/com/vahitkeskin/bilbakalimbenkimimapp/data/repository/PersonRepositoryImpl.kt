@@ -8,6 +8,7 @@ import com.vahitkeskin.bilbakalimbenkimimapp.domain.repository.PersonRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -20,7 +21,7 @@ class PersonRepositoryImpl(
     private val people = MutableStateFlow<List<Person>>(emptyList())
     private var loaded = false
 
-    override fun observePeople(): Flow<List<Person>> = people.asStateFlow()
+    override fun observePeople(): Flow<List<Person>> = people.asStateFlow().onStart { ensureLoaded() }
 
     override suspend fun getPeople(): List<Person> {
         ensureLoaded()

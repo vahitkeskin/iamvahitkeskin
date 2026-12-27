@@ -6,8 +6,10 @@ import type {
   StudioSettings,
 } from "./types";
 
-export const THEME_STORAGE_KEY = "cutsheet-theme";
-export const SETTINGS_STORAGE_KEY = "cutsheet-settings";
+export const THEME_STORAGE_KEY = "vkcutsheet-theme";
+export const SETTINGS_STORAGE_KEY = "vkcutsheet-settings";
+export const LEGACY_THEME_STORAGE_KEY = "cutsheet-theme";
+export const LEGACY_SETTINGS_STORAGE_KEY = "cutsheet-settings";
 
 export const ACCEPTED_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp", ".bmp"] as const;
 export const ACCEPTED_MIME_TYPES = [
@@ -18,7 +20,7 @@ export const ACCEPTED_MIME_TYPES = [
   "image/x-ms-bmp",
 ] as const;
 
-export const SAMPLE_IMAGE_PATH = "/samples/galata-tower.jpg";
+export const SAMPLE_IMAGE_PATH = `${import.meta.env.BASE_URL}samples/galata-tower.jpg`;
 export const SAMPLE_IMAGE_NAME = "galata-kulesi.jpg";
 
 export const EXPORT_DPI = 300;

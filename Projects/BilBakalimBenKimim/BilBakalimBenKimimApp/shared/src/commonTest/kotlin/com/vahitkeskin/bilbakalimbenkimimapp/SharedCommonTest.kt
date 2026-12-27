@@ -1,5 +1,7 @@
 package com.vahitkeskin.bilbakalimbenkimimapp
 
+import com.vahitkeskin.bilbakalimbenkimimapp.data.local.FileStorage
+import com.vahitkeskin.bilbakalimbenkimimapp.data.repository.PersonRepositoryImpl
 import com.vahitkeskin.bilbakalimbenkimimapp.data.vision.RetinaFaceDecoder
 import com.vahitkeskin.bilbakalimbenkimimapp.domain.model.EncodedImage
 import com.vahitkeskin.bilbakalimbenkimimapp.domain.model.FaceEmbedding
@@ -17,6 +19,7 @@ import com.vahitkeskin.bilbakalimbenkimimapp.domain.model.DetectedFace
 import com.vahitkeskin.bilbakalimbenkimimapp.domain.model.FaceBoundingBox
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -66,6 +69,26 @@ class SharedCommonTest {
         val error = runCatching { useCase("ftp://example.com/a.jpg") }.exceptionOrNull()
         assertTrue(error != null)
     }
+
+    @Test
+    fun observePeopleLoadsPersistedRecords() = runBlocking {
+        val storage = InMemoryFileStorage()
+        val writer = PersonRepositoryImpl(storage)
+        writer.save(
+            Person(
+                id = "1",
+                name = "Ada",
+                photoBytes = byteArrayOf(1, 2, 3),
+                embedding = FaceEmbedding(floatArrayOf(0.1f, 0.2f), "test"),
+                createdAtEpochMs = 1L,
+            ),
+        )
+
+        val reader = PersonRepositoryImpl(storage)
+        val loaded = reader.observePeople().first()
+        assertEquals(1, loaded.size)
+        assertEquals("Ada", loaded.first().name)
+    }
 }
 
 private class FakePersonRepository : PersonRepository {
@@ -96,4 +119,25 @@ private class FakeFaceRecognitionRepository : FaceRecognitionRepository {
 
 private class FakeImageRepository : ImageRepository {
     override suspend fun download(url: String): EncodedImage = EncodedImage(byteArrayOf(1, 2, 3))
+}
+
+private class InMemoryFileStorage : FileStorage {
+    private val files = mutableMapOf<String, ByteArray>()
+
+    override suspend fun readText(fileName: String): String? =
+        files[fileName]?.decodeToString()
+
+    override suspend fun writeText(fileName: String, content: String) {
+        files[fileName] = content.encodeToByteArray()
+    }
+
+    override suspend fun readBytes(fileName: String): ByteArray? = files[fileName]
+
+    override suspend fun writeBytes(fileName: String, content: ByteArray) {
+        files[fileName] = content
+    }
+
+    override suspend fun delete(fileName: String) {
+        files.remove(fileName)
+    }
 }
