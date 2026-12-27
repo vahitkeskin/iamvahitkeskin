@@ -67,15 +67,6 @@ export async function processImageFile(file: File): Promise<QueuedImage> {
   return processImageBlob(file, file.name);
 }
 
-export async function loadSampleImage(path: string, name: string): Promise<QueuedImage> {
-  const response = await fetch(path);
-  if (!response.ok) {
-    throw new Error("Örnek görsel yüklenemedi.");
-  }
-  const blob = await response.blob();
-  return processImageBlob(blob, name);
-}
-
 export function revokeQueuedImage(image: QueuedImage): void {
   URL.revokeObjectURL(image.previewUrl);
 }

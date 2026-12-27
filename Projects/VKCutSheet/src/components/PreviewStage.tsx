@@ -13,6 +13,7 @@ interface PreviewStageProps {
   fits: boolean;
   checkedCount: number;
   queueCount: number;
+  onPickFiles: () => void;
 }
 
 const ZOOM_OPTIONS: Array<{ id: ZoomMode; label: string }> = [
@@ -32,6 +33,7 @@ export function PreviewStage({
   fits,
   checkedCount,
   queueCount,
+  onPickFiles,
 }: PreviewStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [fitScale, setFitScale] = useState(0.45);
@@ -96,6 +98,19 @@ export function PreviewStage({
       {!fits ? (
         <div className="mx-3 mt-3 rounded-2xl bg-[color-mix(in_srgb,var(--danger)_16%,transparent)] px-3 py-2 text-sm text-[var(--danger)] sm:mx-4">
           Kesim çerçevesi seçilen kağıda sığmıyor. Ölçüleri küçültün veya kağıdı büyütün.
+        </div>
+      ) : null}
+
+      {!image ? (
+        <div className="mx-3 mt-3 hidden flex-col items-center gap-3 rounded-[20px] bg-black/4 px-4 py-4 text-center dark:bg-white/5 sm:mx-4 md:flex">
+          <p className="text-sm font-medium">Başlamak için bir görsel seçin</p>
+          <button
+            type="button"
+            className="pressable min-h-12 rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white"
+            onClick={onPickFiles}
+          >
+            Dosya seç
+          </button>
         </div>
       ) : null}
 

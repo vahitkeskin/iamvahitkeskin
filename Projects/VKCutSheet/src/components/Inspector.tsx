@@ -1,6 +1,5 @@
 import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
-  ACCEPTED_EXTENSIONS,
   BORDER_STYLES,
   FIT_MODES,
   FRAME_PRESETS,
@@ -28,7 +27,7 @@ interface InspectorProps {
   onToggleChecked: (id: string) => void;
   onToggleAllChecked: () => void;
   onFiles: (files: File[]) => void;
-  onLoadSample: () => void;
+  onPickFiles: () => void;
   onRemove: (id: string) => void;
   onReorder: (fromIndex: number, toIndex: number) => void;
   onExportImage: (id: string) => void;
@@ -58,7 +57,7 @@ export function Inspector({
   onToggleChecked,
   onToggleAllChecked,
   onFiles,
-  onLoadSample,
+  onPickFiles,
   onRemove,
   onReorder,
   onExportImage,
@@ -67,7 +66,6 @@ export function Inspector({
   className,
 }: InspectorProps) {
   const checkedCount = checkedIds.length;
-  const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const dragIndex = useRef<number | null>(null);
 
@@ -95,7 +93,7 @@ export function Inspector({
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
         >
-          <p className="text-sm font-medium">Galeriden seçin veya dosya bırakın</p>
+          <p className="text-sm font-medium">Dosya seçin veya görsel bırakın</p>
           <p className="mt-1 text-xs text-[var(--muted)]">
             PNG, JPG, JPEG, WEBP, BMP · birden fazla görsel seçebilirsiniz
           </p>
@@ -103,29 +101,11 @@ export function Inspector({
             <button
               type="button"
               className="pressable min-h-11 rounded-full bg-[var(--accent)] px-3.5 py-2 text-sm font-semibold text-white"
-              onClick={() => inputRef.current?.click()}
+              onClick={onPickFiles}
             >
               Dosya seç
             </button>
-            <button
-              type="button"
-              className="pressable min-h-11 rounded-full bg-black/8 px-3.5 py-2 text-sm font-semibold dark:bg-white/10"
-              onClick={onLoadSample}
-            >
-              Galata Kulesi örneği
-            </button>
           </div>
-          <input
-            ref={inputRef}
-            type="file"
-            accept={`${ACCEPTED_EXTENSIONS.join(",")},image/png,image/jpeg,image/webp,image/bmp`}
-            multiple
-            hidden
-            onChange={(event) => {
-              onFiles(Array.from(event.target.files ?? []));
-              event.target.value = "";
-            }}
-          />
         </div>
 
         <div className="space-y-2">

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { Inspector } from "./components/Inspector";
@@ -14,6 +14,18 @@ export default function App() {
   const theme = useTheme();
   const studio = useStudio();
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>("preview");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const openFilePicker = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFiles = (files: File[]) => {
+    void studio.appendImages(files);
+    if (files.length > 0) {
+      setMobilePanel("preview");
+    }
+  };
 
   return (
     <div className="relative min-h-screen">
@@ -36,7 +48,30 @@ export default function App() {
           onPrint={studio.printAll}
           busy={studio.busyLabel !== null}
           checkedCount={studio.checkedImages.length}
+          hasSelection={studio.selected !== null}
         />
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*,.png,.jpg,.jpeg,.webp,.bmp"
+          multiple
+          hidden
+          onChange={(event) => {
+            handleFiles(Array.from(event.target.files ?? []));
+            event.target.value = "";
+          }}
+        />
+
+        <div className="mx-2 mt-2 md:hidden">
+          <button
+            type="button"
+            className="pressable min-h-12 w-full rounded-full bg-[var(--accent)] px-4 py-3 text-base font-semibold text-white"
+            onClick={openFilePicker}
+          >
+            Dosya seç
+          </button>
+        </div>
 
         <div className="mx-2 mt-2 grid grid-cols-2 gap-1 rounded-full bg-black/5 p-1 dark:bg-white/8 md:hidden">
           <button
@@ -72,12 +107,8 @@ export default function App() {
             onSelect={studio.setSelectedId}
             onToggleChecked={studio.toggleChecked}
             onToggleAllChecked={studio.toggleAllChecked}
-            onFiles={(files) => {
-              void studio.appendImages(files);
-            }}
-            onLoadSample={() => {
-              void studio.loadSample();
-            }}
+            onFiles={handleFiles}
+            onPickFiles={openFilePicker}
             onRemove={studio.removeImage}
             onReorder={studio.reorderImage}
             onExportImage={(id) => {
@@ -108,6 +139,7 @@ export default function App() {
               fits={studio.fits}
               checkedCount={studio.checkedImages.length}
               queueCount={studio.queue.length}
+              onPickFiles={openFilePicker}
             />
             {studio.busyLabel || studio.status || studio.error ? (
               <div className="glass shrink-0 rounded-[18px] px-3 py-2 text-sm sm:rounded-[20px] sm:px-4 sm:py-2.5">

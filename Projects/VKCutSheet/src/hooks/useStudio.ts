@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  SAMPLE_IMAGE_NAME,
-  SAMPLE_IMAGE_PATH,
-} from "../constants";
-import {
   downloadBatchZip,
   downloadSequentialPdfs,
   downloadSinglePdf,
   printSheets,
 } from "../lib/export";
 import {
-  loadSampleImage,
   moveItem,
   processImageFile,
   revokeQueuedImage,
@@ -93,32 +88,6 @@ export function useStudio() {
     }
     setBusyLabel(null);
   }, []);
-
-  const loadSample = useCallback(async () => {
-    setError(null);
-    setBusyLabel("Galata Kulesi örneği yükleniyor…");
-    try {
-      const sample = await loadSampleImage(SAMPLE_IMAGE_PATH, SAMPLE_IMAGE_NAME);
-      setQueue((current) => {
-        const withoutSample = current.filter((item) => item.name !== SAMPLE_IMAGE_NAME);
-        current
-          .filter((item) => item.name === SAMPLE_IMAGE_NAME)
-          .forEach(revokeQueuedImage);
-        return [sample, ...withoutSample];
-      });
-      setCheckedIds((current) => [sample.id, ...current.filter((id) => id !== sample.id)]);
-      setSelectedId(sample.id);
-      setStatus("Galata Kulesi örneği yüklendi.");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Örnek yüklenemedi.");
-    } finally {
-      setBusyLabel(null);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadSample();
-  }, [loadSample]);
 
   const removeImage = useCallback((id: string) => {
     setQueue((current) => {
@@ -260,7 +229,6 @@ export function useStudio() {
     status,
     error,
     appendImages,
-    loadSample,
     removeImage,
     reorderImage,
     exportSelected,

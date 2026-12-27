@@ -20,9 +20,6 @@ export const ACCEPTED_MIME_TYPES = [
   "image/x-ms-bmp",
 ] as const;
 
-export const SAMPLE_IMAGE_PATH = `${import.meta.env.BASE_URL}samples/galata-tower.jpg`;
-export const SAMPLE_IMAGE_NAME = "galata-kulesi.jpg";
-
 export const EXPORT_DPI = 300;
 export const MM_PER_INCH = 25.4;
 export const PT_PER_INCH = 72;
