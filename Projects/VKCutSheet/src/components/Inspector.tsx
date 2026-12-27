@@ -21,11 +21,19 @@ interface InspectorProps {
   onSettingsChange: (patch: Partial<StudioSettings>) => void;
   queue: QueuedImage[];
   selectedId: string | null;
+  checkedIds: string[];
+  allChecked: boolean;
+  busy: boolean;
   onSelect: (id: string) => void;
+  onToggleChecked: (id: string) => void;
+  onToggleAllChecked: () => void;
   onFiles: (files: File[]) => void;
   onLoadSample: () => void;
   onRemove: (id: string) => void;
   onReorder: (fromIndex: number, toIndex: number) => void;
+  onExportImage: (id: string) => void;
+  onExportCheckedPdfs: () => void;
+  onExportZip: () => void;
   className?: string;
 }
 
@@ -43,13 +51,22 @@ export function Inspector({
   onSettingsChange,
   queue,
   selectedId,
+  checkedIds,
+  allChecked,
+  busy,
   onSelect,
+  onToggleChecked,
+  onToggleAllChecked,
   onFiles,
   onLoadSample,
   onRemove,
   onReorder,
+  onExportImage,
+  onExportCheckedPdfs,
+  onExportZip,
   className,
 }: InspectorProps) {
+  const checkedCount = checkedIds.length;
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const dragIndex = useRef<number | null>(null);
@@ -79,7 +96,9 @@ export function Inspector({
           onDrop={handleDrop}
         >
           <p className="text-sm font-medium">Galeriden seçin veya dosya bırakın</p>
-          <p className="mt-1 text-xs text-[var(--muted)]">PNG, JPG, JPEG, WEBP, BMP</p>
+          <p className="mt-1 text-xs text-[var(--muted)]">
+            PNG, JPG, JPEG, WEBP, BMP · birden fazla görsel seçebilirsiniz
+          </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <button
               type="button"
@@ -110,67 +129,125 @@ export function Inspector({
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs text-[var(--muted)]">Kuyruk · {queue.length} görsel</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-[var(--muted)]">
+              Kuyruk · {queue.length} görsel · {checkedCount} seçili
+            </p>
+            {queue.length > 0 ? (
+              <button
+                type="button"
+                className="pressable min-h-9 rounded-full px-2 text-xs font-semibold text-[var(--accent)]"
+                onClick={onToggleAllChecked}
+              >
+                {allChecked ? "Seçimi kaldır" : "Tümünü seç"}
+              </button>
+            ) : null}
+          </div>
           {queue.length === 0 ? (
             <p className="rounded-2xl bg-black/4 px-3 py-3 text-sm text-[var(--muted)] dark:bg-white/5">
               Henüz görsel yok.
             </p>
           ) : (
-            queue.map((item, index) => (
-              <div
-                key={item.id}
-                draggable
-                onDragStart={() => {
-                  dragIndex.current = index;
-                }}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={() => {
-                  if (dragIndex.current !== null) {
-                    onReorder(dragIndex.current, index);
-                  }
-                  dragIndex.current = null;
-                }}
-                className={`flex flex-wrap items-center gap-2 rounded-2xl px-2 py-2 sm:flex-nowrap sm:gap-3 ${
-                  selectedId === item.id ? "bg-[var(--accent-soft)]" : "bg-black/4 dark:bg-white/5"
-                }`}
-              >
-                <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onSelect(item.id)}>
-                  <img src={item.previewUrl} alt="" className="h-12 w-12 rounded-xl object-cover" />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium">{item.name}</span>
-                    <span className="text-xs text-[var(--muted)]">
-                      {item.width} × {item.height} px
-                    </span>
-                  </span>
-                </button>
-                <div className="ml-auto flex items-center gap-1">
-                  <button
-                    type="button"
-                    className="pressable min-h-10 rounded-lg px-2 text-xs text-[var(--muted)]"
-                    onClick={() => onReorder(index, index - 1)}
-                    disabled={index === 0}
-                  >
-                    Yukarı
-                  </button>
-                  <button
-                    type="button"
-                    className="pressable min-h-10 rounded-lg px-2 text-xs text-[var(--muted)]"
-                    onClick={() => onReorder(index, index + 1)}
-                    disabled={index === queue.length - 1}
-                  >
-                    Aşağı
-                  </button>
-                  <button
-                    type="button"
-                    className="pressable min-h-10 rounded-full px-2 py-1 text-xs font-semibold text-[var(--danger)]"
-                    onClick={() => onRemove(item.id)}
-                  >
-                    Kaldır
-                  </button>
+            queue.map((item, index) => {
+              const checked = checkedIds.includes(item.id);
+              return (
+                <div
+                  key={item.id}
+                  draggable
+                  onDragStart={() => {
+                    dragIndex.current = index;
+                  }}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={() => {
+                    if (dragIndex.current !== null) {
+                      onReorder(dragIndex.current, index);
+                    }
+                    dragIndex.current = null;
+                  }}
+                  className={`space-y-2 rounded-2xl px-2 py-2 ${
+                    selectedId === item.id ? "bg-[var(--accent-soft)]" : "bg-black/4 dark:bg-white/5"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <label className="flex h-11 w-11 shrink-0 items-center justify-center">
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5 accent-[var(--accent)]"
+                        checked={checked}
+                        onChange={() => onToggleChecked(item.id)}
+                        aria-label={`${item.name} seç`}
+                      />
+                    </label>
+                    <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onSelect(item.id)}>
+                      <img src={item.previewUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium">{item.name}</span>
+                        <span className="text-xs text-[var(--muted)]">
+                          {item.width} × {item.height} px
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1 pl-11">
+                    <button
+                      type="button"
+                      className="pressable min-h-10 rounded-lg px-2 text-xs font-semibold text-[var(--accent)] disabled:opacity-50"
+                      onClick={() => onExportImage(item.id)}
+                      disabled={busy}
+                    >
+                      PDF
+                    </button>
+                    <button
+                      type="button"
+                      className="pressable min-h-10 rounded-lg px-2 text-xs text-[var(--muted)]"
+                      onClick={() => onReorder(index, index - 1)}
+                      disabled={index === 0}
+                    >
+                      Yukarı
+                    </button>
+                    <button
+                      type="button"
+                      className="pressable min-h-10 rounded-lg px-2 text-xs text-[var(--muted)]"
+                      onClick={() => onReorder(index, index + 1)}
+                      disabled={index === queue.length - 1}
+                    >
+                      Aşağı
+                    </button>
+                    <button
+                      type="button"
+                      className="pressable min-h-10 rounded-full px-2 py-1 text-xs font-semibold text-[var(--danger)]"
+                      onClick={() => onRemove(item.id)}
+                    >
+                      Kaldır
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
+          {queue.length > 0 ? (
+            <div className="grid grid-cols-1 gap-2">
+              <button
+                type="button"
+                className="pressable min-h-11 rounded-full bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                onClick={onExportCheckedPdfs}
+                disabled={busy || checkedCount === 0}
+              >
+                Seçilenleri tek tek indir
+              </button>
+              <button
+                type="button"
+                className="pressable min-h-11 rounded-full bg-black/8 px-3 py-2 text-sm font-semibold dark:bg-white/10 disabled:opacity-50"
+                onClick={onExportZip}
+                disabled={busy || checkedCount === 0}
+              >
+                Seçilenleri ZIP indir
+              </button>
+            </div>
+          ) : null}
+          <p className="text-xs text-[var(--muted)]">
+            Kağıt, çerçeve, kenarlık ve sığdırma ayarları seçilen tüm görsellere aynı anda uygulanır.
+          </p>
         </div>
       </Section>
 

@@ -7,7 +7,7 @@ interface HeaderProps {
   onExportZip: () => void;
   onPrint: () => void;
   busy: boolean;
-  queueCount: number;
+  checkedCount: number;
 }
 
 const THEMES: Array<{ id: ThemePreference; label: string }> = [
@@ -23,7 +23,7 @@ export function Header({
   onExportZip,
   onPrint,
   busy,
-  queueCount,
+  checkedCount,
 }: HeaderProps) {
   return (
     <header className="glass z-20 mx-2 mt-[max(0.5rem,env(safe-area-inset-top))] flex shrink-0 flex-col gap-2 rounded-[22px] px-3 py-2.5 sm:mx-3 sm:mt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:rounded-[24px] sm:px-4 sm:py-3">
@@ -78,15 +78,15 @@ export function Header({
           type="button"
           className="pressable min-h-11 rounded-full bg-black/8 px-2 py-2 text-sm font-semibold dark:bg-white/10 disabled:opacity-50 sm:px-3.5"
           onClick={onExportZip}
-          disabled={busy || queueCount === 0}
+          disabled={busy || checkedCount === 0}
         >
-          ZIP indir
+          {checkedCount > 1 ? `ZIP (${checkedCount})` : "ZIP indir"}
         </button>
         <button
           type="button"
           className="pressable min-h-11 rounded-full bg-black/8 px-2 py-2 text-sm font-semibold dark:bg-white/10 disabled:opacity-50 sm:px-3.5"
           onClick={onPrint}
-          disabled={busy || queueCount === 0}
+          disabled={busy || checkedCount === 0}
         >
           Yazdır
         </button>

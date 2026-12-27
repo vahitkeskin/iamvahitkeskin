@@ -74,6 +74,30 @@ export async function downloadBatchZip(
   return filename;
 }
 
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
+
+export async function downloadSequentialPdfs(
+  images: QueuedImage[],
+  settings: StudioSettings,
+  onProgress?: (done: number, total: number) => void,
+): Promise<string[]> {
+  const filenames: string[] = [];
+  for (const [index, image] of images.entries()) {
+    const result = await renderSheetPdf(image, settings);
+    downloadBlob(new Blob([copyBytes(result.bytes)], { type: "application/pdf" }), result.filename);
+    filenames.push(result.filename);
+    onProgress?.(index + 1, images.length);
+    if (index < images.length - 1) {
+      await wait(350);
+    }
+  }
+  return filenames;
+}
+
 export function applyPrintPageSize(paper: SizeMm): void {
   const styleId = "vkcutsheet-page-size";
   const existing = document.getElementById(styleId);

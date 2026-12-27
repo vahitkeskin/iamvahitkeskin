@@ -11,9 +11,10 @@ Canlı sürüm: [Projects/VKCutSheet/dist/index.html](https://vahitkeskin.github
 - Kenarlık aç/kapa; kesikli, noktalı ve düz stiller
 - Doldur, kapla ve sığdır yerleştirme kipleri
 - Çoklu sürükle-bırak yükleme, EXIF yön düzeltme, saydamlığı beyaza bindirme
+- Kuyrukta tek tek veya toplu seçim; aynı kağıt, çerçeve, kenarlık ve sığdırma ayarları seçilenlerin hepsine uygulanır
 - Galata Kulesi örnek görseli
 - Canlı önizleme, yakınlaştırma ve mm/cm kılavuzları
-- `pdf-lib` ile tek sayfalık PDF, JSZip ile toplu ZIP, yazdırma
+- Tek PDF, seçilenleri tek tek PDF veya seçilenleri ZIP olarak indirme; seçilenleri yazdırma
 - Açık / Kapalı / Sistem teması ve iPhone cam arayüzü
 - Android ve iOS telefon/tablet yerleşimi
 

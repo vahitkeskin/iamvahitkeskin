@@ -11,6 +11,8 @@ interface PreviewStageProps {
   zoom: ZoomMode;
   onZoomChange: (zoom: ZoomMode) => void;
   fits: boolean;
+  checkedCount: number;
+  queueCount: number;
 }
 
 const ZOOM_OPTIONS: Array<{ id: ZoomMode; label: string }> = [
@@ -28,6 +30,8 @@ export function PreviewStage({
   zoom,
   onZoomChange,
   fits,
+  checkedCount,
+  queueCount,
 }: PreviewStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [fitScale, setFitScale] = useState(0.45);
@@ -68,7 +72,10 @@ export function PreviewStage({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold">Canlı sayfa önizlemesi</p>
-          <p className="truncate text-xs text-[var(--muted)]">Dosya adı: {filename}</p>
+          <p className="truncate text-xs text-[var(--muted)]">
+            Dosya adı: {filename}
+            {queueCount > 0 ? ` · ${checkedCount}/${queueCount} seçili, aynı ayarlar` : ""}
+          </p>
         </div>
         <div className="flex max-w-full overflow-x-auto rounded-full bg-black/5 p-1 dark:bg-white/8">
           {ZOOM_OPTIONS.map((option) => (

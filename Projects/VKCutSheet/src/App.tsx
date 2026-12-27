@@ -35,7 +35,7 @@ export default function App() {
           }}
           onPrint={studio.printAll}
           busy={studio.busyLabel !== null}
-          queueCount={studio.queue.length}
+          checkedCount={studio.checkedImages.length}
         />
 
         <div className="mx-2 mt-2 grid grid-cols-2 gap-1 rounded-full bg-black/5 p-1 dark:bg-white/8 md:hidden">
@@ -66,7 +66,12 @@ export default function App() {
             onSettingsChange={studio.updateSettings}
             queue={studio.queue}
             selectedId={studio.selectedId}
+            checkedIds={studio.checkedIds}
+            allChecked={studio.allChecked}
+            busy={studio.busyLabel !== null}
             onSelect={studio.setSelectedId}
+            onToggleChecked={studio.toggleChecked}
+            onToggleAllChecked={studio.toggleAllChecked}
             onFiles={(files) => {
               void studio.appendImages(files);
             }}
@@ -75,6 +80,18 @@ export default function App() {
             }}
             onRemove={studio.removeImage}
             onReorder={studio.reorderImage}
+            onExportImage={(id) => {
+              const image = studio.queue.find((item) => item.id === id);
+              if (image) {
+                void studio.exportImage(image);
+              }
+            }}
+            onExportCheckedPdfs={() => {
+              void studio.exportCheckedPdfs();
+            }}
+            onExportZip={() => {
+              void studio.exportZip();
+            }}
           />
           <div
             className={`min-h-0 min-w-0 flex-1 flex-col gap-2 sm:gap-3 ${
@@ -89,6 +106,8 @@ export default function App() {
               zoom={studio.zoom}
               onZoomChange={studio.setZoom}
               fits={studio.fits}
+              checkedCount={studio.checkedImages.length}
+              queueCount={studio.queue.length}
             />
             {studio.busyLabel || studio.status || studio.error ? (
               <div className="glass shrink-0 rounded-[18px] px-3 py-2 text-sm sm:rounded-[20px] sm:px-4 sm:py-2.5">
@@ -106,7 +125,7 @@ export default function App() {
       </div>
 
       <div className="print-root">
-        {studio.queue.map((image) => (
+        {studio.checkedImages.map((image) => (
           <SheetView
             key={image.id}
             className="print-sheet"

@@ -3,7 +3,12 @@ import {
   SAMPLE_IMAGE_NAME,
   SAMPLE_IMAGE_PATH,
 } from "../constants";
-import { downloadBatchZip, downloadSinglePdf, printSheets } from "../lib/export";
+import {
+  downloadBatchZip,
+  downloadSequentialPdfs,
+  downloadSinglePdf,
+  printSheets,
+} from "../lib/export";
 import {
   loadSampleImage,
   moveItem,
@@ -23,6 +28,7 @@ export function useStudio() {
   const [settings, setSettings] = useState<StudioSettings>(() => readStoredSettings());
   const [queue, setQueue] = useState<QueuedImage[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const [zoom, setZoom] = useState<ZoomMode>("fit");
   const [busyLabel, setBusyLabel] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -33,10 +39,23 @@ export function useStudio() {
   const frame = useMemo(() => centerFrame(paper, frameSize), [paper, frameSize]);
   const fits = useMemo(() => frameFitsPaper(paper, frameSize), [paper, frameSize]);
   const selected = queue.find((item) => item.id === selectedId) ?? queue[0] ?? null;
+  const checkedImages = useMemo(() => {
+    const checked = new Set(checkedIds);
+    return queue.filter((item) => checked.has(item.id));
+  }, [checkedIds, queue]);
+  const allChecked = queue.length > 0 && checkedImages.length === queue.length;
 
   useEffect(() => {
     persistSettings(settings);
   }, [settings]);
+
+  useEffect(() => {
+    const liveIds = new Set(queue.map((item) => item.id));
+    setCheckedIds((current) => {
+      const next = current.filter((id) => liveIds.has(id));
+      return next.length === current.length ? current : next;
+    });
+  }, [queue]);
 
   const updateSettings = useCallback((patch: Partial<StudioSettings>) => {
     setSettings((current) => ({ ...current, ...patch }));
@@ -61,8 +80,13 @@ export function useStudio() {
 
     if (accepted.length > 0) {
       setQueue((current) => [...current, ...accepted]);
+      setCheckedIds((current) => [...current, ...accepted.map((item) => item.id)]);
       setSelectedId((current) => current ?? accepted[0]?.id ?? null);
-      setStatus(`${accepted.length} görsel kuyruğa eklendi.`);
+      setStatus(
+        accepted.length === 1
+          ? "1 görsel kuyruğa eklendi."
+          : `${accepted.length} görsel kuyruğa eklendi. Aynı kesim ayarları hepsine uygulanır.`,
+      );
     }
     if (failures.length > 0) {
       setError(failures[0] ?? "Bazı dosyalar eklenemedi.");
@@ -82,6 +106,7 @@ export function useStudio() {
           .forEach(revokeQueuedImage);
         return [sample, ...withoutSample];
       });
+      setCheckedIds((current) => [sample.id, ...current.filter((id) => id !== sample.id)]);
       setSelectedId(sample.id);
       setStatus("Galata Kulesi örneği yüklendi.");
     } catch (cause) {
@@ -102,6 +127,7 @@ export function useStudio() {
         revokeQueuedImage(target);
       }
       const next = current.filter((item) => item.id !== id);
+      setCheckedIds((checkedCurrent) => checkedCurrent.filter((checkedId) => checkedId !== id));
       setSelectedId((selectedCurrent) => {
         if (selectedCurrent !== id) {
           return selectedCurrent;
@@ -116,45 +142,93 @@ export function useStudio() {
     setQueue((current) => moveItem(current, fromIndex, toIndex));
   }, []);
 
+  const toggleChecked = useCallback((id: string) => {
+    setCheckedIds((current) =>
+      current.includes(id) ? current.filter((checkedId) => checkedId !== id) : [...current, id],
+    );
+  }, []);
+
+  const toggleAllChecked = useCallback(() => {
+    setCheckedIds((current) => {
+      if (queue.length > 0 && current.length === queue.length) {
+        return [];
+      }
+      return queue.map((item) => item.id);
+    });
+  }, [queue]);
+
+  const exportImage = useCallback(
+    async (image: QueuedImage) => {
+      setError(null);
+      setBusyLabel("PDF hazırlanıyor…");
+      try {
+        const filename = await downloadSinglePdf(image, settings);
+        setStatus(`${filename} indirildi.`);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "PDF oluşturulamadı.");
+      } finally {
+        setBusyLabel(null);
+      }
+    },
+    [settings],
+  );
+
   const exportSelected = useCallback(async () => {
     if (!selected) {
       setError("Dışa aktarmak için bir görsel seçin.");
       return;
     }
+    await exportImage(selected);
+  }, [exportImage, selected]);
+
+  const exportCheckedPdfs = useCallback(async () => {
+    if (checkedImages.length === 0) {
+      setError("Tek tek indirmek için en az bir görsel işaretleyin.");
+      return;
+    }
+    if (checkedImages.length === 1) {
+      const only = checkedImages[0];
+      if (only) {
+        await exportImage(only);
+      }
+      return;
+    }
     setError(null);
-    setBusyLabel("PDF hazırlanıyor…");
+    setBusyLabel("PDF'ler hazırlanıyor…");
     try {
-      const filename = await downloadSinglePdf(selected, settings);
-      setStatus(`${filename} indirildi.`);
+      const filenames = await downloadSequentialPdfs(checkedImages, settings, (done, total) => {
+        setBusyLabel(`PDF'ler hazırlanıyor… ${done}/${total}`);
+      });
+      setStatus(`${filenames.length} PDF tek tek indirildi.`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "PDF oluşturulamadı.");
+      setError(cause instanceof Error ? cause.message : "PDF'ler oluşturulamadı.");
     } finally {
       setBusyLabel(null);
     }
-  }, [selected, settings]);
+  }, [checkedImages, exportImage, settings]);
 
   const exportZip = useCallback(async () => {
-    if (queue.length === 0) {
-      setError("ZIP için kuyruğa görsel ekleyin.");
+    if (checkedImages.length === 0) {
+      setError("ZIP için en az bir görsel işaretleyin.");
       return;
     }
     setError(null);
     setBusyLabel("ZIP hazırlanıyor…");
     try {
-      const filename = await downloadBatchZip(queue, settings, (done, total) => {
+      const filename = await downloadBatchZip(checkedImages, settings, (done, total) => {
         setBusyLabel(`ZIP hazırlanıyor… ${done}/${total}`);
       });
-      setStatus(`${filename} indirildi.`);
+      setStatus(`${filename} indirildi · ${checkedImages.length} sayfa.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "ZIP oluşturulamadı.");
     } finally {
       setBusyLabel(null);
     }
-  }, [queue, settings]);
+  }, [checkedImages, settings]);
 
   const printAll = useCallback(() => {
-    if (queue.length === 0) {
-      setError("Yazdırmak için kuyruğa görsel ekleyin.");
+    if (checkedImages.length === 0) {
+      setError("Yazdırmak için en az bir görsel işaretleyin.");
       return;
     }
     if (!fits) {
@@ -162,7 +236,7 @@ export function useStudio() {
       return;
     }
     printSheets(paper);
-  }, [fits, paper, queue.length]);
+  }, [checkedImages.length, fits, paper]);
 
   return {
     settings,
@@ -171,6 +245,11 @@ export function useStudio() {
     selected,
     selectedId: selected?.id ?? null,
     setSelectedId,
+    checkedIds,
+    checkedImages,
+    allChecked,
+    toggleChecked,
+    toggleAllChecked,
     zoom,
     setZoom,
     paper,
@@ -185,6 +264,8 @@ export function useStudio() {
     removeImage,
     reorderImage,
     exportSelected,
+    exportImage,
+    exportCheckedPdfs,
     exportZip,
     printAll,
   };
