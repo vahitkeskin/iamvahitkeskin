@@ -93,8 +93,8 @@ export function Inspector({
         >
           <p className="text-sm">Dosya seçin veya görseli buraya bırakın</p>
           <p className="mt-1 text-xs text-[var(--muted)]">PNG, JPG, WEBP, BMP · birden fazla seçilebilir</p>
-          <button type="button" className="btn btn-primary mt-3" onClick={onPickFiles}>
-            Dosya seç
+          <button type="button" className="btn btn-primary mt-3 min-h-12 w-full" onClick={onPickFiles}>
+            {queue.length === 0 ? "Dosya seç" : "Dosya ekle"}
           </button>
         </div>
 

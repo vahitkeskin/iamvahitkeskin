@@ -12,6 +12,9 @@ interface PreviewStageProps {
   fits: boolean;
   checkedCount: number;
   queueCount: number;
+  queue: QueuedImage[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
   onPickFiles: () => void;
 }
 
@@ -32,6 +35,9 @@ export function PreviewStage({
   fits,
   checkedCount,
   queueCount,
+  queue,
+  selectedId,
+  onSelect,
   onPickFiles,
 }: PreviewStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -63,7 +69,7 @@ export function PreviewStage({
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--desk)]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--panel)] px-3 py-2 sm:px-4">
-        <div className="min-w-0">
+        <div className="hidden min-w-0 sm:block">
           <p className="text-sm font-semibold">Sayfa önizlemesi</p>
           <p className="truncate text-xs text-[var(--muted)]">
             {paper.widthMm.toFixed(0)} × {paper.heightMm.toFixed(0)} mm kağıt ·{" "}
@@ -95,9 +101,30 @@ export function PreviewStage({
 
       {!image ? (
         <div className="hidden border-b border-[var(--line)] bg-[var(--panel)] px-3 py-3 text-center md:block">
-          <p className="text-sm">Başlamak için bir görsel seçin.</p>
-          <button type="button" className="btn btn-primary mt-2" onClick={onPickFiles}>
+          <p className="text-sm">Başlamak için dosya seçin.</p>
+          <button type="button" className="btn btn-primary mt-2 min-h-12 px-5" onClick={onPickFiles}>
             Dosya seç
+          </button>
+        </div>
+      ) : null}
+
+      {queue.length > 0 ? (
+        <div className="flex gap-2 overflow-x-auto border-b border-[var(--line)] bg-[var(--panel)] px-3 py-2">
+          {queue.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`shrink-0 border p-0.5 ${
+                selectedId === item.id ? "border-[var(--accent)]" : "border-[var(--line)]"
+              }`}
+              onClick={() => onSelect(item.id)}
+              aria-label={item.name}
+            >
+              <img src={item.previewUrl} alt="" className="h-10 w-10 object-cover" />
+            </button>
+          ))}
+          <button type="button" className="btn min-h-10 shrink-0 px-3 text-xs" onClick={onPickFiles}>
+            Ekle
           </button>
         </div>
       ) : null}

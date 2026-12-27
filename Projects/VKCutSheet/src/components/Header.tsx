@@ -27,7 +27,7 @@ export function Header({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-lg font-semibold tracking-tight">VKCutSheet</h1>
-            <p className="text-sm text-[var(--muted)]">
+            <p className="hidden text-sm text-[var(--muted)] sm:block">
               Görseli kesim çerçeveli baskı sayfasına yerleştirin.
             </p>
           </div>

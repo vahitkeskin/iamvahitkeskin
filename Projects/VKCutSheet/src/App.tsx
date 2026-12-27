@@ -8,12 +8,13 @@ import { useStudio } from "./hooks/useStudio";
 import { useTheme } from "./hooks/useTheme";
 import { centerFrame, resolveFrameSize } from "./lib/layout";
 
-type MobilePanel = "preview" | "settings";
+type MobilePanel = "preview" | "files";
 
 export default function App() {
   const theme = useTheme();
   const studio = useStudio();
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>("preview");
+  const fileCount = studio.queue.length;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const openFilePicker = () => {
@@ -58,8 +59,17 @@ export default function App() {
         />
 
         <div className="border-b border-[var(--line)] px-3 py-2 md:hidden">
-          <button type="button" className="btn btn-primary w-full" onClick={openFilePicker}>
-            Dosya seç
+          <button
+            type="button"
+            className="btn btn-primary min-h-14 w-full flex-col gap-0.5 py-2.5"
+            onClick={openFilePicker}
+          >
+            <span>{fileCount === 0 ? "Dosya seç" : "Dosya ekle"}</span>
+            <span className="text-xs font-medium opacity-80">
+              {fileCount === 0
+                ? "Galeriden bir veya daha fazla görsel"
+                : `${fileCount} görsel seçildi · yenisini ekle`}
+            </span>
           </button>
         </div>
 
@@ -78,19 +88,19 @@ export default function App() {
           <button
             type="button"
             className={`min-h-11 text-sm font-semibold ${
-              mobilePanel === "settings"
+              mobilePanel === "files"
                 ? "border-b-2 border-[var(--accent)] text-[var(--text)]"
                 : "text-[var(--muted)]"
             }`}
-            onClick={() => setMobilePanel("settings")}
+            onClick={() => setMobilePanel("files")}
           >
-            Ayarlar
+            {fileCount > 0 ? `Dosyalar (${fileCount})` : "Dosyalar"}
           </button>
         </div>
 
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
           <Inspector
-            className={mobilePanel === "settings" ? "min-h-0 flex-1" : "max-md:hidden"}
+            className={mobilePanel === "files" ? "min-h-0 flex-1" : "max-md:hidden"}
             settings={studio.settings}
             onSettingsChange={studio.updateSettings}
             queue={studio.queue}
@@ -133,10 +143,13 @@ export default function App() {
               fits={studio.fits}
               checkedCount={studio.checkedImages.length}
               queueCount={studio.queue.length}
+              queue={studio.queue}
+              selectedId={studio.selectedId}
+              onSelect={studio.setSelectedId}
               onPickFiles={openFilePicker}
             />
             {studio.busyLabel || studio.status || studio.error ? (
-              <div className="border-t border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-sm sm:px-4">
+              <div className="border-t border-[var(--line)] bg-[var(--panel)] px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm">
                 {studio.busyLabel ? <p>{studio.busyLabel}</p> : null}
                 {studio.error ? <p className="text-[var(--danger)]">{studio.error}</p> : null}
                 {!studio.busyLabel && studio.status ? (

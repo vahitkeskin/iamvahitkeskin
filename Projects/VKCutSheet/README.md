@@ -10,7 +10,7 @@ Canlı sürüm: [Projects/VKCutSheet/dist/index.html](https://vahitkeskin.github
 - Hazır ve özel kesim çerçeveleri, W/H değiştirme, otomatik ortalama
 - Kenarlık aç/kapa; kesikli, noktalı ve düz stiller
 - Doldur, kapla ve sığdır yerleştirme kipleri
-- İlk açılışta boş kuyruk; mobilde Dosya seç düğmesi doğrudan görünür
+- İlk açılışta boş kuyruk; mobilde Dosya seç ana işlemdir, seçilen görseller önizlemede görünür
 - Çoklu sürükle-bırak yükleme, EXIF yön düzeltme, saydamlığı beyaza bindirme
 - Kuyrukta tek tek veya toplu seçim; aynı kağıt, çerçeve, kenarlık ve sığdırma ayarları seçilenlerin hepsine uygulanır
 - Canlı önizleme, yakınlaştırma ve mm/cm kılavuzları
