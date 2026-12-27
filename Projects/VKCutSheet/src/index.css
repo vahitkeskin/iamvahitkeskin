@@ -1,0 +1,198 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #dfe7f2;
+  --bg-deep: #c9d6ea;
+  --text: #10141c;
+  --muted: #5c677a;
+  --glass: rgba(255, 255, 255, 0.58);
+  --glass-strong: rgba(255, 255, 255, 0.74);
+  --hairline: rgba(255, 255, 255, 0.62);
+  --hairline-strong: rgba(15, 23, 42, 0.08);
+  --accent: #007aff;
+  --accent-soft: rgba(0, 122, 255, 0.14);
+  --danger: #ff3b30;
+  --shadow: 0 18px 50px rgba(28, 42, 68, 0.16);
+  --blob-a: rgba(90, 160, 255, 0.45);
+  --blob-b: rgba(255, 140, 190, 0.32);
+  --blob-c: rgba(120, 220, 200, 0.28);
+  --sheet-shadow: 0 24px 60px rgba(20, 30, 50, 0.22);
+}
+
+.dark {
+  --bg: #07090f;
+  --bg-deep: #101522;
+  --text: #f4f7fb;
+  --muted: #9aa6b8;
+  --glass: rgba(22, 26, 36, 0.58);
+  --glass-strong: rgba(28, 33, 46, 0.78);
+  --hairline: rgba(255, 255, 255, 0.12);
+  --hairline-strong: rgba(255, 255, 255, 0.08);
+  --accent: #0a84ff;
+  --accent-soft: rgba(10, 132, 255, 0.2);
+  --danger: #ff453a;
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.38);
+  --blob-a: rgba(40, 90, 180, 0.38);
+  --blob-b: rgba(150, 50, 110, 0.28);
+  --blob-c: rgba(20, 120, 120, 0.24);
+  --sheet-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  height: 100%;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", Inter, "Segoe UI",
+    sans-serif;
+  background:
+    radial-gradient(1200px 700px at 10% -10%, var(--blob-a), transparent 55%),
+    radial-gradient(900px 600px at 100% 0%, var(--blob-b), transparent 50%),
+    radial-gradient(800px 500px at 50% 110%, var(--blob-c), transparent 55%),
+    linear-gradient(180deg, var(--bg), var(--bg-deep));
+  background-attachment: fixed;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+.mesh {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.mesh span {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(40px);
+  opacity: 0.9;
+}
+
+.mesh span:nth-child(1) {
+  width: 340px;
+  height: 340px;
+  left: -80px;
+  top: 80px;
+  background: var(--blob-a);
+}
+
+.mesh span:nth-child(2) {
+  width: 280px;
+  height: 280px;
+  right: -40px;
+  top: 180px;
+  background: var(--blob-b);
+}
+
+.mesh span:nth-child(3) {
+  width: 360px;
+  height: 360px;
+  left: 35%;
+  bottom: -120px;
+  background: var(--blob-c);
+}
+
+.glass {
+  background: var(--glass);
+  border: 0.5px solid var(--hairline);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+.glass-strong {
+  background: var(--glass-strong);
+}
+
+.pressable {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1.2, 0.36, 1),
+    background-color 160ms ease,
+    opacity 160ms ease;
+}
+
+.pressable:active {
+  transform: scale(0.97);
+}
+
+.field {
+  width: 100%;
+  border-radius: 14px;
+  border: 0.5px solid var(--hairline-strong);
+  background: color-mix(in srgb, var(--glass-strong) 80%, transparent);
+  color: var(--text);
+  padding: 10px 12px;
+  outline: none;
+}
+
+.field:focus {
+  border-color: color-mix(in srgb, var(--accent) 55%, white);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.sheet {
+  background: white;
+  color: #111;
+  box-shadow: var(--sheet-shadow);
+  position: relative;
+  overflow: hidden;
+}
+
+.print-root {
+  display: none;
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    background: white !important;
+    min-height: auto;
+    height: auto;
+    overflow: visible;
+  }
+
+  .app-chrome,
+  .mesh {
+    display: none !important;
+  }
+
+  .print-root {
+    display: block !important;
+  }
+
+  .print-sheet {
+    break-after: page;
+    page-break-after: always;
+    margin: 0;
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  .print-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

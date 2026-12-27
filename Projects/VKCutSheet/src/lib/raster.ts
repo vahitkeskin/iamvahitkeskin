@@ -1,0 +1,61 @@
+import { EXPORT_DPI } from "../constants";
+import type { FittedImageRect, QueuedImage, RectMm, StudioSettings } from "../types";
+import { fitImageInFrame } from "./layout";
+import { mmToPx } from "./units";
+
+function loadHtmlImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Görsel okunamadı."));
+    image.src = url;
+  });
+}
+
+export async function rasterizeFittedImage(
+  image: QueuedImage,
+  frame: RectMm,
+  fitMode: StudioSettings["fitMode"],
+): Promise<{ bytes: Uint8Array; fitted: FittedImageRect }> {
+  const fitted = fitImageInFrame(image.width, image.height, frame, fitMode);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(mmToPx(frame.widthMm, EXPORT_DPI)));
+  canvas.height = Math.max(1, Math.round(mmToPx(frame.heightMm, EXPORT_DPI)));
+  const context = canvas.getContext("2d");
+  if (!context) {
+    throw new Error("Tuval oluşturulamadı.");
+  }
+
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  const htmlImage = await loadHtmlImage(image.previewUrl);
+  const scaleX = canvas.width / frame.widthMm;
+  const scaleY = canvas.height / frame.heightMm;
+  const drawX = (fitted.xMm - frame.xMm) * scaleX;
+  const drawY = (fitted.yMm - frame.yMm) * scaleY;
+  const drawW = fitted.widthMm * scaleX;
+  const drawH = fitted.heightMm * scaleY;
+
+  context.save();
+  context.beginPath();
+  context.rect(0, 0, canvas.width, canvas.height);
+  context.clip();
+  context.drawImage(htmlImage, drawX, drawY, drawW, drawH);
+  context.restore();
+
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((result) => {
+      if (!result) {
+        reject(new Error("Sayfa görseli üretilemedi."));
+        return;
+      }
+      resolve(result);
+    }, "image/png");
+  });
+
+  return {
+    bytes: new Uint8Array(await blob.arrayBuffer()),
+    fitted,
+  };
+}

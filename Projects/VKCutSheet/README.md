@@ -1,0 +1,31 @@
+# CutSheet
+
+CutSheet, görselleri milimetrik kesim çerçeveli baskı sayfalarına dönüştüren etkileşimli bir stüdyodur. Varsayılan iş akışı A4 kağıt üzerinde ortalanmış 20 × 20 cm çerçeve, kesikli makas kenarlığı ve kutuya tam sığdırmadır.
+
+## Özellikler
+
+- A4, A5, A3, Letter ve özel kağıt ölçüleri
+- Hazır ve özel kesim çerçeveleri, W/H değiştirme, otomatik ortalama
+- Kenarlık aç/kapa; kesikli, noktalı ve düz stiller
+- Doldur, kapla ve sığdır yerleştirme kipleri
+- Çoklu sürükle-bırak yükleme, EXIF yön düzeltme, saydamlığı beyaza bindirme
+- Galata Kulesi örnek görseli
+- Canlı önizleme, yakınlaştırma ve mm/cm kılavuzları
+- `pdf-lib` ile tek sayfalık PDF, JSZip ile toplu ZIP, yazdırma
+- Açık / Kapalı / Sistem teması ve iPhone cam arayüzü
+
+## Kurulum
+
+```bash
+npm install
+npm run dev
+```
+
+Üretim derlemesi:
+
+```bash
+npm run typecheck
+npm run build
+```
+
+PDF dosya adları `imageHH.MM.SS.mmm.pdf` biçimindedir. Yazdırırken ölçeği %100 seçin.
