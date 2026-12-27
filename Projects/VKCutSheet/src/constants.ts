@@ -47,7 +47,7 @@ export const FRAME_PRESETS: Record<
 };
 
 export const BORDER_STYLES: Record<BorderStyle, { label: string; preview: string }> = {
-  dashed: { label: "Kesikli / Makas", preview: "- - - - - -" },
+  dashed: { label: "Kesikli", preview: "- - - - - -" },
   dotted: { label: "Noktalı", preview: "· · · · · ·" },
   solid: { label: "Düz", preview: "───────" },
 };

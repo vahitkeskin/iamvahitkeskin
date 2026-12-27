@@ -15,7 +15,7 @@ Canlı sürüm: [Projects/VKCutSheet/dist/index.html](https://vahitkeskin.github
 - Kuyrukta tek tek veya toplu seçim; aynı kağıt, çerçeve, kenarlık ve sığdırma ayarları seçilenlerin hepsine uygulanır
 - Canlı önizleme, yakınlaştırma ve mm/cm kılavuzları
 - Tek PDF, seçilenleri tek tek PDF veya seçilenleri ZIP olarak indirme; seçilenleri yazdırma
-- Açık / Kapalı / Sistem teması ve iPhone cam arayüzü
+- Açık / Kapalı / Sistem teması ve sade baskı yerleşimi
 - Android ve iOS telefon/tablet yerleşimi
 
 ## Kurulum

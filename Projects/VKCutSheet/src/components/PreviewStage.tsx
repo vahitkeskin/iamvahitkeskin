@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { previewPdfFilename } from "../lib/filename";
 import type { QueuedImage, RectMm, SizeMm, StudioSettings, ZoomMode } from "../types";
 import { SheetView } from "./SheetView";
 
@@ -37,14 +36,6 @@ export function PreviewStage({
 }: PreviewStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [fitScale, setFitScale] = useState(0.45);
-  const [filename, setFilename] = useState(() => previewPdfFilename());
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setFilename(previewPdfFilename());
-    }, 250);
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     const node = stageRef.current;
@@ -70,22 +61,23 @@ export function PreviewStage({
   const scale = zoom === "fit" ? fitScale : zoom;
 
   return (
-    <section className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] sm:rounded-[28px]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
+    <section className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--desk)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--panel)] px-3 py-2 sm:px-4">
         <div className="min-w-0">
-          <p className="text-sm font-semibold">Canlı sayfa önizlemesi</p>
+          <p className="text-sm font-semibold">Sayfa önizlemesi</p>
           <p className="truncate text-xs text-[var(--muted)]">
-            Dosya adı: {filename}
-            {queueCount > 0 ? ` · ${checkedCount}/${queueCount} seçili, aynı ayarlar` : ""}
+            {paper.widthMm.toFixed(0)} × {paper.heightMm.toFixed(0)} mm kağıt ·{" "}
+            {(frame.widthMm / 10).toFixed(1)} × {(frame.heightMm / 10).toFixed(1)} cm kesim
+            {queueCount > 0 ? ` · ${checkedCount}/${queueCount} seçili` : ""}
           </p>
         </div>
-        <div className="flex max-w-full overflow-x-auto rounded-full bg-black/5 p-1 dark:bg-white/8">
+        <div className="flex max-w-full overflow-x-auto">
           {ZOOM_OPTIONS.map((option) => (
             <button
               key={String(option.id)}
               type="button"
-              className={`pressable min-h-9 shrink-0 rounded-full px-2.5 py-1.5 text-xs font-medium sm:px-3 ${
-                zoom === option.id ? "bg-[var(--accent)] text-white" : "text-[var(--muted)]"
+              className={`btn min-h-9 rounded-none px-2.5 text-xs ${
+                zoom === option.id ? "btn-primary" : ""
               }`}
               onClick={() => onZoomChange(option.id)}
             >
@@ -96,19 +88,15 @@ export function PreviewStage({
       </div>
 
       {!fits ? (
-        <div className="mx-3 mt-3 rounded-2xl bg-[color-mix(in_srgb,var(--danger)_16%,transparent)] px-3 py-2 text-sm text-[var(--danger)] sm:mx-4">
+        <div className="border-b border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-sm text-[var(--danger)] sm:px-4">
           Kesim çerçevesi seçilen kağıda sığmıyor. Ölçüleri küçültün veya kağıdı büyütün.
         </div>
       ) : null}
 
       {!image ? (
-        <div className="mx-3 mt-3 hidden flex-col items-center gap-3 rounded-[20px] bg-black/4 px-4 py-4 text-center dark:bg-white/5 sm:mx-4 md:flex">
-          <p className="text-sm font-medium">Başlamak için bir görsel seçin</p>
-          <button
-            type="button"
-            className="pressable min-h-12 rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white"
-            onClick={onPickFiles}
-          >
+        <div className="hidden border-b border-[var(--line)] bg-[var(--panel)] px-3 py-3 text-center md:block">
+          <p className="text-sm">Başlamak için bir görsel seçin.</p>
+          <button type="button" className="btn btn-primary mt-2" onClick={onPickFiles}>
             Dosya seç
           </button>
         </div>

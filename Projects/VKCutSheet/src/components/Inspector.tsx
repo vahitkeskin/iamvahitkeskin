@@ -38,8 +38,8 @@ interface InspectorProps {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-3">
-      <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">{title}</h2>
+    <section className="space-y-2 border-b border-[var(--line)] pb-4 last:border-b-0 last:pb-0">
+      <h2 className="text-sm font-semibold">{title}</h2>
       {children}
     </section>
   );
@@ -77,14 +77,12 @@ export function Inspector({
 
   return (
     <aside
-      className={`glass flex w-full flex-col gap-5 overflow-auto rounded-[22px] p-3 sm:gap-6 sm:rounded-[28px] sm:p-4 md:h-full md:w-[340px] md:shrink-0 ${className ?? ""}`}
+      className={`flex w-full flex-col gap-4 overflow-auto border-[var(--line)] bg-[var(--panel)] p-3 md:h-full md:w-[320px] md:shrink-0 md:border-r ${className ?? ""}`}
     >
       <Section title="Görseller">
         <div
-          className={`rounded-[22px] border border-dashed px-4 py-6 text-center transition ${
-            dragging
-              ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-              : "border-[var(--hairline-strong)] bg-black/3 dark:bg-white/4"
+          className={`border border-dashed px-3 py-4 text-center ${
+            dragging ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--line)] bg-[var(--panel-strong)]"
           }`}
           onDragOver={(event) => {
             event.preventDefault();
@@ -93,30 +91,22 @@ export function Inspector({
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
         >
-          <p className="text-sm font-medium">Dosya seçin veya görsel bırakın</p>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            PNG, JPG, JPEG, WEBP, BMP · birden fazla görsel seçebilirsiniz
-          </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              className="pressable min-h-11 rounded-full bg-[var(--accent)] px-3.5 py-2 text-sm font-semibold text-white"
-              onClick={onPickFiles}
-            >
-              Dosya seç
-            </button>
-          </div>
+          <p className="text-sm">Dosya seçin veya görseli buraya bırakın</p>
+          <p className="mt-1 text-xs text-[var(--muted)]">PNG, JPG, WEBP, BMP · birden fazla seçilebilir</p>
+          <button type="button" className="btn btn-primary mt-3" onClick={onPickFiles}>
+            Dosya seç
+          </button>
         </div>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-[var(--muted)]">
-              Kuyruk · {queue.length} görsel · {checkedCount} seçili
+              {queue.length} görsel · {checkedCount} seçili
             </p>
             {queue.length > 0 ? (
               <button
                 type="button"
-                className="pressable min-h-9 rounded-full px-2 text-xs font-semibold text-[var(--accent)]"
+                className="text-xs font-semibold"
                 onClick={onToggleAllChecked}
               >
                 {allChecked ? "Seçimi kaldır" : "Tümünü seç"}
@@ -124,9 +114,7 @@ export function Inspector({
             ) : null}
           </div>
           {queue.length === 0 ? (
-            <p className="rounded-2xl bg-black/4 px-3 py-3 text-sm text-[var(--muted)] dark:bg-white/5">
-              Henüz görsel yok.
-            </p>
+            <p className="text-sm text-[var(--muted)]">Henüz görsel yok.</p>
           ) : (
             queue.map((item, index) => {
               const checked = checkedIds.includes(item.id);
@@ -144,22 +132,26 @@ export function Inspector({
                     }
                     dragIndex.current = null;
                   }}
-                  className={`space-y-2 rounded-2xl px-2 py-2 ${
-                    selectedId === item.id ? "bg-[var(--accent-soft)]" : "bg-black/4 dark:bg-white/5"
+                  className={`border px-2 py-2 ${
+                    selectedId === item.id
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                      : "border-[var(--line)] bg-[var(--panel-strong)]"
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    <label className="flex h-11 w-11 shrink-0 items-center justify-center">
-                      <input
-                        type="checkbox"
-                        className="h-5 w-5 accent-[var(--accent)]"
-                        checked={checked}
-                        onChange={() => onToggleChecked(item.id)}
-                        aria-label={`${item.name} seç`}
-                      />
-                    </label>
-                    <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onSelect(item.id)}>
-                      <img src={item.previewUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-[var(--accent)]"
+                      checked={checked}
+                      onChange={() => onToggleChecked(item.id)}
+                      aria-label={`${item.name} seç`}
+                    />
+                    <button
+                      type="button"
+                      className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                      onClick={() => onSelect(item.id)}
+                    >
+                      <img src={item.previewUrl} alt="" className="h-10 w-10 shrink-0 object-cover" />
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium">{item.name}</span>
                         <span className="text-xs text-[var(--muted)]">
@@ -168,10 +160,10 @@ export function Inspector({
                       </span>
                     </button>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1 pl-11">
+                  <div className="mt-2 flex flex-wrap gap-1 pl-6">
                     <button
                       type="button"
-                      className="pressable min-h-10 rounded-lg px-2 text-xs font-semibold text-[var(--accent)] disabled:opacity-50"
+                      className="btn min-h-9 px-2 py-1 text-xs"
                       onClick={() => onExportImage(item.id)}
                       disabled={busy}
                     >
@@ -179,7 +171,7 @@ export function Inspector({
                     </button>
                     <button
                       type="button"
-                      className="pressable min-h-10 rounded-lg px-2 text-xs text-[var(--muted)]"
+                      className="btn min-h-9 px-2 py-1 text-xs"
                       onClick={() => onReorder(index, index - 1)}
                       disabled={index === 0}
                     >
@@ -187,7 +179,7 @@ export function Inspector({
                     </button>
                     <button
                       type="button"
-                      className="pressable min-h-10 rounded-lg px-2 text-xs text-[var(--muted)]"
+                      className="btn min-h-9 px-2 py-1 text-xs"
                       onClick={() => onReorder(index, index + 1)}
                       disabled={index === queue.length - 1}
                     >
@@ -195,7 +187,7 @@ export function Inspector({
                     </button>
                     <button
                       type="button"
-                      className="pressable min-h-10 rounded-full px-2 py-1 text-xs font-semibold text-[var(--danger)]"
+                      className="btn btn-danger min-h-9 px-2 py-1 text-xs"
                       onClick={() => onRemove(item.id)}
                     >
                       Kaldır
@@ -209,7 +201,7 @@ export function Inspector({
             <div className="grid grid-cols-1 gap-2">
               <button
                 type="button"
-                className="pressable min-h-11 rounded-full bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                className="btn btn-primary"
                 onClick={onExportCheckedPdfs}
                 disabled={busy || checkedCount === 0}
               >
@@ -217,7 +209,7 @@ export function Inspector({
               </button>
               <button
                 type="button"
-                className="pressable min-h-11 rounded-full bg-black/8 px-3 py-2 text-sm font-semibold dark:bg-white/10 disabled:opacity-50"
+                className="btn"
                 onClick={onExportZip}
                 disabled={busy || checkedCount === 0}
               >
@@ -225,13 +217,10 @@ export function Inspector({
               </button>
             </div>
           ) : null}
-          <p className="text-xs text-[var(--muted)]">
-            Kağıt, çerçeve, kenarlık ve sığdırma ayarları seçilen tüm görsellere aynı anda uygulanır.
-          </p>
         </div>
       </Section>
 
-      <Section title="Kağıt boyutu">
+      <Section title="Kağıt">
         <select
           className="field"
           value={settings.paperPreset}
@@ -321,7 +310,7 @@ export function Inspector({
             />
             <button
               type="button"
-              className="pressable col-span-2 min-h-11 rounded-[14px] bg-black/8 px-3 text-sm font-semibold dark:bg-white/10 min-[380px]:col-span-1"
+              className="btn col-span-2 min-[380px]:col-span-1"
               onClick={() =>
                 onSettingsChange({
                   customFrameWidthCm: settings.customFrameHeightCm,
@@ -333,45 +322,32 @@ export function Inspector({
             </button>
           </div>
         ) : null}
-        <p className="text-xs text-[var(--muted)]">Çerçeve seçilen kağıdın ortasına yerleştirilir.</p>
+        <p className="text-xs text-[var(--muted)]">Çerçeve kağıdın ortasına yerleşir.</p>
       </Section>
 
       <Section title="Kenarlık">
-        <label className="flex items-center justify-between rounded-2xl bg-black/4 px-3 py-2.5 dark:bg-white/5">
-          <span className="text-sm font-medium">Kenarlık {settings.borderEnabled ? "açık" : "kapalı"}</span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={settings.borderEnabled}
-            className={`pressable relative h-8 w-14 shrink-0 rounded-full ${
-              settings.borderEnabled ? "bg-[var(--accent)]" : "bg-black/20 dark:bg-white/20"
-            }`}
-            onClick={() => onSettingsChange({ borderEnabled: !settings.borderEnabled })}
-          >
-            <span
-              className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition ${
-                settings.borderEnabled ? "left-7" : "left-1"
-              }`}
-            />
-          </button>
+        <label className="flex items-center justify-between text-sm">
+          <span>Kesim çizgisi</span>
+          <input
+            type="checkbox"
+            checked={settings.borderEnabled}
+            onChange={(event) => onSettingsChange({ borderEnabled: event.target.checked })}
+          />
         </label>
 
         {settings.borderEnabled ? (
           <div className="space-y-3">
-            <div className="grid gap-2">
+            <div className="grid grid-cols-3 gap-1">
               {(Object.keys(BORDER_STYLES) as BorderStyle[]).map((style) => (
                 <button
                   key={style}
                   type="button"
-                  className={`pressable flex min-h-11 items-center justify-between rounded-2xl px-3 py-2 text-sm ${
-                    settings.borderStyle === style
-                      ? "bg-[var(--accent-soft)] font-semibold"
-                      : "bg-black/4 dark:bg-white/5"
+                  className={`btn min-h-10 px-1 text-xs ${
+                    settings.borderStyle === style ? "btn-primary" : ""
                   }`}
                   onClick={() => onSettingsChange({ borderStyle: style })}
                 >
-                  <span>{BORDER_STYLES[style].label}</span>
-                  <span className="font-mono text-xs text-[var(--muted)]">{BORDER_STYLES[style].preview}</span>
+                  {BORDER_STYLES[style].label}
                 </button>
               ))}
             </div>
@@ -397,7 +373,7 @@ export function Inspector({
                 onChange={(event) => onSettingsChange({ borderColor: event.target.value })}
               />
             </label>
-            <label className="flex items-center justify-between rounded-2xl bg-black/4 px-3 py-2.5 text-sm dark:bg-white/5">
+            <label className="flex items-center justify-between text-sm">
               Köşe makasları
               <input
                 type="checkbox"
@@ -410,21 +386,20 @@ export function Inspector({
       </Section>
 
       <Section title="Sığdırma">
-        <div className="grid gap-2">
+        <div className="grid grid-cols-3 gap-1">
           {(Object.keys(FIT_MODES) as FitMode[]).map((mode) => (
             <button
               key={mode}
               type="button"
-              className={`pressable min-h-11 rounded-2xl px-3 py-2 text-left ${
-                settings.fitMode === mode ? "bg-[var(--accent-soft)]" : "bg-black/4 dark:bg-white/5"
-              }`}
+              className={`btn min-h-10 px-1 text-xs ${settings.fitMode === mode ? "btn-primary" : ""}`}
               onClick={() => onSettingsChange({ fitMode: mode })}
+              title={FIT_MODES[mode].hint}
             >
-              <span className="block text-sm font-semibold">{FIT_MODES[mode].label}</span>
-              <span className="text-xs text-[var(--muted)]">{FIT_MODES[mode].hint}</span>
+              {FIT_MODES[mode].label}
             </button>
           ))}
         </div>
+        <p className="text-xs text-[var(--muted)]">{FIT_MODES[settings.fitMode].hint}</p>
       </Section>
     </aside>
   );

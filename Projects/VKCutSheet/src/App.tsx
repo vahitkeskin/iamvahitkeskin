@@ -29,12 +29,6 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen">
-      <div className="mesh" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-      </div>
-
       <div className="app-chrome relative z-10 flex h-dvh max-h-dvh flex-col overflow-hidden">
         <Header
           preference={theme.preference}
@@ -63,21 +57,19 @@ export default function App() {
           }}
         />
 
-        <div className="mx-2 mt-2 md:hidden">
-          <button
-            type="button"
-            className="pressable min-h-12 w-full rounded-full bg-[var(--accent)] px-4 py-3 text-base font-semibold text-white"
-            onClick={openFilePicker}
-          >
+        <div className="border-b border-[var(--line)] px-3 py-2 md:hidden">
+          <button type="button" className="btn btn-primary w-full" onClick={openFilePicker}>
             Dosya seç
           </button>
         </div>
 
-        <div className="mx-2 mt-2 grid grid-cols-2 gap-1 rounded-full bg-black/5 p-1 dark:bg-white/8 md:hidden">
+        <div className="grid grid-cols-2 border-b border-[var(--line)] md:hidden">
           <button
             type="button"
-            className={`pressable min-h-11 rounded-full text-sm font-semibold ${
-              mobilePanel === "preview" ? "bg-[var(--accent)] text-white" : "text-[var(--muted)]"
+            className={`min-h-11 text-sm font-semibold ${
+              mobilePanel === "preview"
+                ? "border-b-2 border-[var(--accent)] text-[var(--text)]"
+                : "text-[var(--muted)]"
             }`}
             onClick={() => setMobilePanel("preview")}
           >
@@ -85,8 +77,10 @@ export default function App() {
           </button>
           <button
             type="button"
-            className={`pressable min-h-11 rounded-full text-sm font-semibold ${
-              mobilePanel === "settings" ? "bg-[var(--accent)] text-white" : "text-[var(--muted)]"
+            className={`min-h-11 text-sm font-semibold ${
+              mobilePanel === "settings"
+                ? "border-b-2 border-[var(--accent)] text-[var(--text)]"
+                : "text-[var(--muted)]"
             }`}
             onClick={() => setMobilePanel("settings")}
           >
@@ -94,7 +88,7 @@ export default function App() {
           </button>
         </div>
 
-        <main className="mx-2 mt-2 flex min-h-0 flex-1 flex-col gap-2 overflow-hidden pb-2 sm:mx-3 sm:mt-3 sm:gap-3 sm:pb-3 md:flex-row">
+        <main className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
           <Inspector
             className={mobilePanel === "settings" ? "min-h-0 flex-1" : "max-md:hidden"}
             settings={studio.settings}
@@ -125,7 +119,7 @@ export default function App() {
             }}
           />
           <div
-            className={`min-h-0 min-w-0 flex-1 flex-col gap-2 sm:gap-3 ${
+            className={`min-h-0 min-w-0 flex-1 flex-col ${
               mobilePanel === "preview" ? "flex" : "hidden md:flex"
             }`}
           >
@@ -142,7 +136,7 @@ export default function App() {
               onPickFiles={openFilePicker}
             />
             {studio.busyLabel || studio.status || studio.error ? (
-              <div className="glass shrink-0 rounded-[18px] px-3 py-2 text-sm sm:rounded-[20px] sm:px-4 sm:py-2.5">
+              <div className="border-t border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-sm sm:px-4">
                 {studio.busyLabel ? <p>{studio.busyLabel}</p> : null}
                 {studio.error ? <p className="text-[var(--danger)]">{studio.error}</p> : null}
                 {!studio.busyLabel && studio.status ? (

@@ -61,11 +61,11 @@ export function SheetView({
     >
       {showGuides ? (
         <>
-          <div className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium tracking-wide text-white">
+          <div className="pointer-events-none absolute left-2 top-2 bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
             {paper.widthMm.toFixed(1)} × {paper.heightMm.toFixed(1)} mm
           </div>
           <div
-            className="pointer-events-none absolute border border-sky-400/50"
+            className="pointer-events-none absolute border border-neutral-400"
             style={{
               left: `${frame.xMm}mm`,
               top: `${frame.yMm}mm`,
@@ -138,7 +138,7 @@ export function SheetView({
 
       {showGuides ? (
         <div
-          className="pointer-events-none absolute text-[10px] font-medium text-sky-700"
+          className="pointer-events-none absolute text-[10px] font-medium text-neutral-600"
           style={{
             left: `${frame.xMm}mm`,
             top: `calc(${frame.yMm + frame.heightMm}mm + 4px)`,
