@@ -5,14 +5,15 @@ import {
   FRAME_PRESETS,
   MAX_FRAME_CM,
   MIN_FRAME_CM,
-  OUTPUT_FORMATS,
+  FILE_FORMATS,
   PAPER_PRESETS,
 } from "../constants";
-import { resolveFrameSize } from "../lib/layout";
+import { resolveFileFormat, resolveFrameSize } from "../lib/layout";
 import { resolvePngPixelSize } from "../lib/png";
 import { mmToCm } from "../lib/units";
 import type {
   BorderStyle,
+  FileFormat,
   FitMode,
   FramePresetId,
   LengthUnit,
@@ -37,7 +38,7 @@ interface InspectorProps {
   onPickFiles: () => void;
   onRemove: (id: string) => void;
   onReorder: (fromIndex: number, toIndex: number) => void;
-  onExportImage: (id: string) => void;
+  onExportImage: (id: string, format: FileFormat) => void;
   onExportCheckedFiles: () => void;
   onExportZip: () => void;
   className?: string;
@@ -74,7 +75,9 @@ export function Inspector({
 }: InspectorProps) {
   const checkedCount = checkedIds.length;
   const isPng = settings.outputFormat === "png";
-  const formatLabel = OUTPUT_FORMATS[settings.outputFormat].label;
+  const fileFormat = resolveFileFormat(settings);
+  const formatLabel = FILE_FORMATS[fileFormat];
+  const downloadFormats: FileFormat[] = isPng ? ["png", "pdf"] : ["pdf"];
   const frameSize = resolveFrameSize(settings);
   const pngPixels = resolvePngPixelSize(frameSize);
   const frameWidthCm =
@@ -179,14 +182,18 @@ export function Inspector({
                     </button>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1 pl-6">
-                    <button
-                      type="button"
-                      className="btn min-h-9 px-2 py-1 text-xs"
-                      onClick={() => onExportImage(item.id)}
-                      disabled={busy}
-                    >
-                      {formatLabel}
-                    </button>
+                    {downloadFormats.map((format) => (
+                      <button
+                        key={format}
+                        type="button"
+                        className="btn min-h-9 px-2 py-1 text-xs"
+                        onClick={() => onExportImage(item.id, format)}
+                        disabled={busy}
+                        aria-label={`${item.name} ${FILE_FORMATS[format]} indir`}
+                      >
+                        {FILE_FORMATS[format]}
+                      </button>
+                    ))}
                     <button
                       type="button"
                       className="btn min-h-9 px-2 py-1 text-xs"
@@ -217,6 +224,27 @@ export function Inspector({
           )}
           {queue.length > 0 ? (
             <div className="grid grid-cols-1 gap-2">
+              {isPng ? (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-[var(--muted)]">Toplu indirme türü</span>
+                  <div role="group" aria-label="Toplu indirme türü" className="flex">
+                    {downloadFormats.map((format) => (
+                      <button
+                        key={format}
+                        type="button"
+                        aria-pressed={fileFormat === format}
+                        disabled={busy}
+                        className={`chip min-w-14 first:rounded-l-lg last:rounded-r-lg ${
+                          fileFormat === format ? "chip-active" : ""
+                        }`}
+                        onClick={() => onSettingsChange({ paperlessFormat: format })}
+                      >
+                        {FILE_FORMATS[format]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               <button
                 type="button"
                 className="btn btn-primary"
@@ -231,7 +259,7 @@ export function Inspector({
                 onClick={onExportZip}
                 disabled={busy || checkedCount === 0}
               >
-                Seçilenleri ZIP indir
+                Seçilenleri {formatLabel} ZIP indir
               </button>
             </div>
           ) : null}
@@ -293,10 +321,10 @@ export function Inspector({
         </Section>
       )}
 
-      <Section id="frame-size" title={isPng ? "PNG ölçüsü" : "Kesim çerçevesi"}>
+      <Section id="frame-size" title={isPng ? "Kağıtsız ölçü" : "Kesim çerçevesi"}>
         <select
           className="field"
-          aria-label={isPng ? "PNG ölçüsü" : "Kesim çerçevesi ölçüsü"}
+          aria-label={isPng ? "Kağıtsız ölçü" : "Kesim çerçevesi ölçüsü"}
           value={settings.framePreset}
           onChange={(event) => {
             const preset = event.target.value as FramePresetId;
@@ -349,7 +377,7 @@ export function Inspector({
         </div>
         {isPng ? (
           <p className="text-xs text-[var(--muted)]">
-            Kağıtsız PNG · {pngPixels.width} × {pngPixels.height} px · {Math.round(pngPixels.dpi)} DPI
+            Kağıtsız PNG veya PDF · {pngPixels.width} × {pngPixels.height} px · {Math.round(pngPixels.dpi)} DPI
           </p>
         ) : (
           <p className="text-xs text-[var(--muted)]">Çerçeve kağıdın ortasına yerleşir.</p>

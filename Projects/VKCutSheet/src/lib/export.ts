@@ -1,9 +1,15 @@
 import JSZip from "jszip";
 import type { QueuedImage, SizeMm, StudioSettings } from "../types";
 import { createExportFilename, createZipFilename } from "./filename";
-import { centerFrame, frameFitsPaper, resolveFrameSize, resolvePaperSize } from "./layout";
+import {
+  centerFrame,
+  frameFitsPaper,
+  resolveFileFormat,
+  resolveFrameSize,
+  resolvePaperSize,
+} from "./layout";
 import { buildSheetPdf } from "./pdf";
-import { renderFramePng } from "./png";
+import { renderFramePng, resolvePngPixelSize } from "./png";
 import { rasterizeFittedImage } from "./raster";
 
 function copyBytes(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
@@ -43,8 +49,22 @@ interface RenderedExport {
 async function renderExport(image: QueuedImage, settings: StudioSettings): Promise<RenderedExport> {
   const frameSize = resolveFrameSize(settings);
   if (settings.outputFormat === "png") {
-    const bytes = await renderFramePng(image, frameSize, settings.fitMode);
-    return { bytes, filename: createExportFilename("png"), mimeType: "image/png" };
+    if (resolveFileFormat(settings) === "png") {
+      const bytes = await renderFramePng(image, frameSize, settings.fitMode);
+      return { bytes, filename: createExportFilename("png"), mimeType: "image/png" };
+    }
+    const frame = { xMm: 0, yMm: 0, ...frameSize };
+    const raster = await rasterizeFittedImage(
+      image,
+      frame,
+      settings.fitMode,
+      resolvePngPixelSize(frameSize),
+    );
+    const bytes = await buildSheetPdf(raster.bytes, frameSize, frame, {
+      ...settings,
+      borderEnabled: false,
+    });
+    return { bytes, filename: createExportFilename("pdf"), mimeType: "application/pdf" };
   }
 
   const paper = resolvePaperSize(settings);

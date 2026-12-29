@@ -1,6 +1,9 @@
 export type ThemePreference = "light" | "dark" | "system";
 
+// "pdf" is the on-paper layout and "png" is the paperless layout.
 export type OutputFormat = "pdf" | "png";
+
+export type FileFormat = "pdf" | "png";
 
 export type PaperPresetId = "a4" | "a5" | "a3" | "letter" | "custom";
 
@@ -33,6 +36,7 @@ export interface RectMm extends SizeMm {
 
 export interface StudioSettings {
   outputFormat: OutputFormat;
+  paperlessFormat: FileFormat;
   paperPreset: PaperPresetId;
   customPaperUnit: LengthUnit;
   customPaperWidth: number;

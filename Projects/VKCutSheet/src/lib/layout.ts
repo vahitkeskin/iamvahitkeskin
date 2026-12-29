@@ -6,8 +6,12 @@ import {
   MIN_PAPER_MM,
   PAPER_PRESETS,
 } from "../constants";
-import type { FittedImageRect, RectMm, SizeMm, StudioSettings } from "../types";
+import type { FileFormat, FittedImageRect, RectMm, SizeMm, StudioSettings } from "../types";
 import { clamp, cmToMm, unitToMm } from "./units";
+
+export function resolveFileFormat(settings: StudioSettings): FileFormat {
+  return settings.outputFormat === "png" ? settings.paperlessFormat : "pdf";
+}
 
 export function resolvePaperSize(settings: StudioSettings): SizeMm {
   if (settings.paperPreset !== "custom") {

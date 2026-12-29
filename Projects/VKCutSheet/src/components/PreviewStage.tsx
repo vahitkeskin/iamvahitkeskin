@@ -78,7 +78,7 @@ export function PreviewStage({
     <section className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--desk)]">
       <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-[var(--line)] bg-[var(--panel)] px-2 py-1.5 min-[360px]:px-3 sm:gap-2 sm:px-4 sm:py-2">
         <div className="hidden min-w-0 sm:block">
-          <p className="text-sm font-semibold">{isPng ? "PNG önizlemesi" : "Sayfa önizlemesi"}</p>
+          <p className="text-sm font-semibold">{isPng ? "Kağıtsız önizleme" : "Sayfa önizlemesi"}</p>
           <p className="truncate text-xs text-[var(--muted)]">
             {isPng
               ? `${frameLabel} · ${pngPixels.width} × ${pngPixels.height} px · kağıtsız`

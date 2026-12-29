@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { OUTPUT_FORMATS } from "../constants";
+import { FILE_FORMATS } from "../constants";
 import {
   downloadBatchZip,
   downloadSequentialExports,
@@ -14,11 +14,12 @@ import {
 import {
   centerFrame,
   frameFitsPaper,
+  resolveFileFormat,
   resolveFrameSize,
   resolvePaperSize,
 } from "../lib/layout";
 import { persistSettings, readStoredSettings } from "../lib/settings";
-import type { QueuedImage, StudioSettings, ZoomMode } from "../types";
+import type { FileFormat, QueuedImage, StudioSettings, ZoomMode } from "../types";
 
 export function useStudio() {
   const [settings, setSettings] = useState<StudioSettings>(() => readStoredSettings());
@@ -35,7 +36,7 @@ export function useStudio() {
     () => (settings.outputFormat === "png" ? frameSize : resolvePaperSize(settings)),
     [frameSize, settings],
   );
-  const formatLabel = OUTPUT_FORMATS[settings.outputFormat].label;
+  const formatLabel = FILE_FORMATS[resolveFileFormat(settings)];
   const frame = useMemo(() => centerFrame(paper, frameSize), [paper, frameSize]);
   const fits = useMemo(() => frameFitsPaper(paper, frameSize), [paper, frameSize]);
   const selected = queue.find((item) => item.id === selectedId) ?? queue[0] ?? null;
@@ -132,27 +133,30 @@ export function useStudio() {
   }, [queue]);
 
   const exportImage = useCallback(
-    async (image: QueuedImage) => {
+    async (image: QueuedImage, format?: FileFormat) => {
+      const exportSettings =
+        format && settings.outputFormat === "png" ? { ...settings, paperlessFormat: format } : settings;
+      const label = FILE_FORMATS[resolveFileFormat(exportSettings)];
       setError(null);
-      setBusyLabel(`${formatLabel} hazırlanıyor…`);
+      setBusyLabel(`${label} hazırlanıyor…`);
       try {
-        const filename = await downloadSingleExport(image, settings);
+        const filename = await downloadSingleExport(image, exportSettings);
         setStatus(`${filename} indirildi.`);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : `${formatLabel} oluşturulamadı.`);
+        setError(cause instanceof Error ? cause.message : `${label} oluşturulamadı.`);
       } finally {
         setBusyLabel(null);
       }
     },
-    [formatLabel, settings],
+    [settings],
   );
 
-  const exportSelected = useCallback(async () => {
+  const exportSelected = useCallback(async (format?: FileFormat) => {
     if (!selected) {
       setError("Dışa aktarmak için bir görsel seçin.");
       return;
     }
-    await exportImage(selected);
+    await exportImage(selected, format);
   }, [exportImage, selected]);
 
   const exportCheckedFiles = useCallback(async () => {

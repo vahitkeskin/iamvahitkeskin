@@ -1,5 +1,6 @@
 import type {
   BorderStyle,
+  FileFormat,
   FitMode,
   FramePresetId,
   OutputFormat,
@@ -27,8 +28,13 @@ export const MAX_PNG_PIXELS = 16_777_216;
 export const MAX_PNG_SIDE = 8192;
 
 export const OUTPUT_FORMATS: Record<OutputFormat, { label: string; hint: string }> = {
-  pdf: { label: "PDF", hint: "kağıtlı" },
-  png: { label: "PNG", hint: "kağıtsız" },
+  pdf: { label: "Kağıtlı", hint: "PDF" },
+  png: { label: "Kağıtsız", hint: "PNG/PDF" },
+};
+
+export const FILE_FORMATS: Record<FileFormat, string> = {
+  png: "PNG",
+  pdf: "PDF",
 };
 export const MM_PER_INCH = 25.4;
 export const PT_PER_INCH = 72;
@@ -69,6 +75,7 @@ export const FIT_MODES: Record<FitMode, { label: string; hint: string }> = {
 
 export const DEFAULT_SETTINGS: StudioSettings = {
   outputFormat: "pdf",
+  paperlessFormat: "png",
   paperPreset: "a4",
   customPaperUnit: "mm",
   customPaperWidth: 210,

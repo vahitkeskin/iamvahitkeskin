@@ -1,12 +1,13 @@
-import { OUTPUT_FORMATS } from "../constants";
-import type { OutputFormat, ThemePreference } from "../types";
+import { FILE_FORMATS, OUTPUT_FORMATS } from "../constants";
+import type { FileFormat, OutputFormat, ThemePreference } from "../types";
 
 interface HeaderProps {
   preference: ThemePreference;
   onThemeChange: (preference: ThemePreference) => void;
   outputFormat: OutputFormat;
   onOutputFormatChange: (format: OutputFormat) => void;
-  onExport: () => void;
+  fileFormat: FileFormat;
+  onExport: (format: FileFormat) => void;
   onExportZip: () => void;
   onPrint: () => void;
   busy: boolean;
@@ -19,6 +20,7 @@ export function Header({
   onThemeChange,
   outputFormat,
   onOutputFormatChange,
+  fileFormat,
   onExport,
   onExportZip,
   onPrint,
@@ -26,6 +28,8 @@ export function Header({
   checkedCount,
   hasSelection,
 }: HeaderProps) {
+  const paperless = outputFormat === "png";
+  const formats: FileFormat[] = paperless ? ["png", "pdf"] : ["pdf"];
   return (
     <header className="panel z-20 shrink-0 border-x-0 border-t-0 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4 sm:py-3">
       <div className="flex flex-col gap-2 sm:gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -34,7 +38,7 @@ export function Header({
             <h1 className="text-lg font-semibold tracking-tight">VKCutSheet</h1>
             <p className="hidden text-sm text-[var(--muted)] sm:block">
               {outputFormat === "png"
-                ? "Görseli kağıtsız, istediğiniz ölçüde PNG hazırlayın."
+                ? "Görseli kağıtsız, istediğiniz ölçüde hazırlayın."
                 : "Görseli kesim çerçeveli baskı sayfasına yerleştirin."}
             </p>
           </div>
@@ -66,7 +70,7 @@ export function Header({
                   type="button"
                   aria-pressed={active}
                   disabled={busy}
-                  className={`min-h-9 px-3 font-semibold disabled:opacity-60 sm:min-h-10 ${
+                  className={`min-h-9 whitespace-nowrap px-1.5 font-semibold disabled:opacity-60 sm:min-h-10 sm:px-3 ${
                     active
                       ? "bg-[var(--accent)] text-[var(--accent-text)]"
                       : "bg-[var(--panel-strong)] text-[var(--muted)]"
@@ -74,28 +78,37 @@ export function Header({
                   onClick={() => onOutputFormatChange(format)}
                 >
                   {OUTPUT_FORMATS[format].label}
-                  <span className="font-normal"> · {OUTPUT_FORMATS[format].hint}</span>
+                  <span className="text-[0.9em] font-normal"> · {OUTPUT_FORMATS[format].hint}</span>
                 </button>
               );
             })}
           </div>
 
-          <div className="header-actions grid grid-cols-3 gap-2 sm:flex">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={onExport}
-              disabled={busy || !hasSelection}
-            >
-              {OUTPUT_FORMATS[outputFormat].label} indir
-            </button>
+          <div
+            className={`header-actions grid gap-2 sm:flex ${paperless ? "grid-cols-2" : "grid-cols-3"}`}
+          >
+            {formats.map((format) => (
+              <button
+                key={format}
+                type="button"
+                className="btn btn-primary"
+                onClick={() => onExport(format)}
+                disabled={busy || !hasSelection}
+              >
+                {FILE_FORMATS[format]} indir
+              </button>
+            ))}
             <button
               type="button"
               className="btn"
               onClick={onExportZip}
               disabled={busy || checkedCount === 0}
             >
-              {checkedCount > 1 ? `ZIP (${checkedCount})` : "ZIP indir"}
+              {paperless
+                ? `${FILE_FORMATS[fileFormat]} ZIP${checkedCount > 1 ? ` (${checkedCount})` : ""}`
+                : checkedCount > 1
+                  ? `ZIP (${checkedCount})`
+                  : "ZIP indir"}
             </button>
             <button
               type="button"

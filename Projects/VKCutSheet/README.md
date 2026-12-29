@@ -6,7 +6,7 @@ Canlı sürüm: [Projects/VKCutSheet/dist/index.html](https://vahitkeskin.github
 
 ## Özellikler
 
-- İki çıktı türü: seçilen kağıt üzerinde PDF veya kağıt olmadan belirlenen genişlik ve yükseklikte PNG
+- İki çıktı türü: seçilen kağıt üzerinde PDF veya kağıt olmadan belirlenen genişlik ve yükseklikte PNG ya da PDF
 - A4, A5, A3, Letter ve özel kağıt ölçüleri
 - Hazır ve özel kesim çerçeveleri, W/H değiştirme, otomatik ortalama
 - Kenarlık aç/kapa; kesikli, noktalı ve düz stiller

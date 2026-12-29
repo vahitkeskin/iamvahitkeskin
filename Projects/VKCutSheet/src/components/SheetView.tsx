@@ -139,7 +139,7 @@ export function SheetView({
 
       {showGuides && isPng ? (
         <div className="pointer-events-none absolute left-2 top-2 bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
-          PNG · {(frame.widthMm / 10).toFixed(1)} × {(frame.heightMm / 10).toFixed(1)} cm
+          Kağıtsız · {(frame.widthMm / 10).toFixed(1)} × {(frame.heightMm / 10).toFixed(1)} cm
         </div>
       ) : null}
 
