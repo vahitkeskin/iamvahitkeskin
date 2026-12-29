@@ -163,7 +163,7 @@ export function PreviewStage({
 
         {!image ? (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
-            <div className="glass pointer-events-auto flex max-w-64 flex-col items-center gap-2 px-5 py-4 text-center">
+            <div className="glass empty-card pointer-events-auto flex max-w-64 flex-col items-center gap-2 px-5 py-4 text-center">
               <button type="button" className="text-sm font-semibold" onClick={onPickFiles}>
                 {t.startHint}
               </button>

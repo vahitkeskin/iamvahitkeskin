@@ -203,6 +203,23 @@ body {
     backdrop-filter: blur(28px) saturate(180%);
   }
 
+  /* Sits over the white sheet, so it needs a near-opaque themed surface. */
+  .empty-card {
+    background: linear-gradient(160deg, rgba(244, 247, 255, 0.97), rgba(248, 243, 255, 0.97));
+    border-color: rgba(60, 60, 67, 0.12);
+    box-shadow:
+      0 16px 40px rgba(31, 41, 80, 0.18),
+      inset 0 1px 0 var(--glass-highlight);
+  }
+
+  .dark .empty-card {
+    background: linear-gradient(160deg, rgba(28, 32, 52, 0.97), rgba(36, 28, 54, 0.97));
+    border-color: var(--glass-border);
+    box-shadow:
+      0 16px 40px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 var(--glass-highlight);
+  }
+
   .glass-pill {
     background: var(--glass-strong);
     border: 1px solid var(--glass-border);
@@ -568,6 +585,10 @@ body {
   .glass,
   .glass-pill {
     background: var(--glass-strong);
+  }
+
+  .glass.empty-card {
+    background: var(--menu);
   }
 }
 
