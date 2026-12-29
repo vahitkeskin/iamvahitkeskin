@@ -33,4 +33,6 @@ npm run typecheck
 npm run build
 ```
 
+Sürüm `version.json` içinde tutulur. Kaynak kod değiştikten sonra `npm run build` çalıştırıldığında sürüm 1 artar (v1.0.0, v1.0.1 … v1.0.99, v1.1.0).
+
 GitHub Pages için `dist/` klasörü yayınlanır. Dosya adları `imageHH.MM.SS.mmm.pdf` veya `imageHH.MM.SS.mmm.png` biçimindedir. PNG dosyaları 300 DPI ile üretilir ve ölçü bilgisini içinde taşır; çok büyük ölçülerde tarayıcı sınırları için çözünürlük düşürülür. Yazdırırken ölçeği %100 seçin.

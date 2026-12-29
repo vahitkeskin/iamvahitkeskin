@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc -b --pretty false",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && node scripts/bump-version.mjs && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
