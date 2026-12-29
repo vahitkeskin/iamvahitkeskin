@@ -1,11 +1,11 @@
-import { useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import {
   BORDER_STYLES,
+  FILE_FORMATS,
   FIT_MODES,
   FRAME_PRESETS,
   MAX_FRAME_CM,
   MIN_FRAME_CM,
-  FILE_FORMATS,
   PAPER_PRESETS,
 } from "../constants";
 import { resolveFileFormat, resolveFrameSize } from "../lib/layout";
@@ -21,6 +21,7 @@ import type {
   QueuedImage,
   StudioSettings,
 } from "../types";
+import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
 
 interface InspectorProps {
@@ -34,22 +35,44 @@ interface InspectorProps {
   onSelect: (id: string) => void;
   onToggleChecked: (id: string) => void;
   onToggleAllChecked: () => void;
-  onFiles: (files: File[]) => void;
   onPickFiles: () => void;
   onRemove: (id: string) => void;
   onReorder: (fromIndex: number, toIndex: number) => void;
   onExportImage: (id: string, format: FileFormat) => void;
   onExportCheckedFiles: () => void;
-  onExportZip: () => void;
   className?: string;
 }
 
-function Section({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
+function Section({
+  id,
+  title,
+  action,
+  className,
+  children,
+}: {
+  id?: string;
+  title: string;
+  action?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <section id={id} className="space-y-2 border-b border-[var(--line)] pb-4 last:border-b-0 last:pb-0">
-      <h2 className="text-sm font-semibold">{title}</h2>
-      {children}
+    <section id={id} className={`shrink-0 space-y-2 ${className ?? ""}`}>
+      <div className="flex min-h-5 items-center justify-between gap-2">
+        <h2 className="section-title">{title}</h2>
+        {action}
+      </div>
+      <div className="card space-y-3">{children}</div>
     </section>
+  );
+}
+
+function Labeled({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="block min-w-0 space-y-1">
+      <span className="hint block px-0.5">{label}</span>
+      {children}
+    </label>
   );
 }
 
@@ -64,20 +87,18 @@ export function Inspector({
   onSelect,
   onToggleChecked,
   onToggleAllChecked,
-  onFiles,
   onPickFiles,
   onRemove,
   onReorder,
   onExportImage,
   onExportCheckedFiles,
-  onExportZip,
   className,
 }: InspectorProps) {
   const checkedCount = checkedIds.length;
-  const isPng = settings.outputFormat === "png";
+  const paperless = settings.outputFormat === "png";
   const fileFormat = resolveFileFormat(settings);
   const formatLabel = FILE_FORMATS[fileFormat];
-  const downloadFormats: FileFormat[] = isPng ? ["png", "pdf"] : ["pdf"];
+  const downloadFormats: FileFormat[] = paperless ? ["png", "pdf"] : ["pdf"];
   const frameSize = resolveFrameSize(settings);
   const pngPixels = resolvePngPixelSize(frameSize);
   const frameWidthCm =
@@ -87,186 +108,190 @@ export function Inspector({
   const setCustomFrame = (widthCm: number, heightCm: number) => {
     onSettingsChange({ framePreset: "custom", customFrameWidthCm: widthCm, customFrameHeightCm: heightCm });
   };
-  const [dragging, setDragging] = useState(false);
   const dragIndex = useRef<number | null>(null);
-
-  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    setDragging(false);
-    onFiles(Array.from(event.dataTransfer.files));
-  };
+  const multiple = queue.length > 1;
 
   return (
     <aside
-      className={`flex w-full flex-col gap-4 overflow-auto border-[var(--line)] bg-[var(--panel)] p-3 md:h-full md:w-[320px] md:shrink-0 md:border-r ${className ?? ""}`}
+      className={`glass scroll-soft flex w-full flex-col gap-5 overflow-y-auto p-3 md:h-full md:w-[300px] md:shrink-0 lg:w-[340px] lg:p-4 ${className ?? ""}`}
     >
-      <Section title="Görseller">
-        <div
-          className={`border border-dashed px-3 py-4 text-center ${
-            dragging ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-[var(--line)] bg-[var(--panel-strong)]"
-          }`}
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={handleDrop}
-        >
-          <p className="text-sm">Dosya seçin veya görseli buraya bırakın</p>
-          <p className="mt-1 text-xs text-[var(--muted)]">PNG, JPG, WEBP, BMP · birden fazla seçilebilir</p>
-          <button type="button" className="btn btn-primary mt-3 min-h-12 w-full" onClick={onPickFiles}>
-            {queue.length === 0 ? "Dosya seç" : "Dosya ekle"}
+      <Section
+        title={queue.length > 0 ? `Görseller · ${checkedCount}/${queue.length}` : "Görseller"}
+        className={queue.length === 0 ? "md:hidden" : ""}
+        action={
+          multiple ? (
+            <button
+              type="button"
+              className="px-1 text-xs font-semibold text-[var(--accent)]"
+              onClick={onToggleAllChecked}
+            >
+              {allChecked ? "Seçimi kaldır" : "Tümünü seç"}
+            </button>
+          ) : null
+        }
+      >
+        {queue.length === 0 ? (
+          <button
+            type="button"
+            className="flex w-full flex-col items-center gap-1.5 rounded-2xl border border-dashed border-[var(--fill-strong)] px-3 py-5 text-center transition-colors hover:bg-[var(--accent-soft)]"
+            onClick={onPickFiles}
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+              <Icon name="image" size={20} />
+            </span>
+            <span className="text-sm font-semibold">Dosya seç</span>
+            <span className="hint">PNG, JPG, WEBP, BMP · sürükleyip bırakabilirsiniz</span>
           </button>
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-[var(--muted)]">
-              {queue.length} görsel · {checkedCount} seçili
-            </p>
-            {queue.length > 0 ? (
-              <button
-                type="button"
-                className="text-xs font-semibold"
-                onClick={onToggleAllChecked}
-              >
-                {allChecked ? "Seçimi kaldır" : "Tümünü seç"}
-              </button>
-            ) : null}
-          </div>
-          {queue.length === 0 ? (
-            <p className="text-sm text-[var(--muted)]">Henüz görsel yok.</p>
-          ) : (
-            queue.map((item, index) => {
-              const checked = checkedIds.includes(item.id);
-              return (
-                <div
-                  key={item.id}
-                  draggable
-                  onDragStart={() => {
-                    dragIndex.current = index;
-                  }}
-                  onDragOver={(event) => event.preventDefault()}
-                  onDrop={() => {
-                    if (dragIndex.current !== null) {
-                      onReorder(dragIndex.current, index);
-                    }
-                    dragIndex.current = null;
-                  }}
-                  className={`border px-2 py-2 ${
-                    selectedId === item.id
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                      : "border-[var(--line)] bg-[var(--panel-strong)]"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 accent-[var(--accent)]"
-                      checked={checked}
-                      onChange={() => onToggleChecked(item.id)}
-                      aria-label={`${item.name} seç`}
-                    />
-                    <button
-                      type="button"
-                      className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                      onClick={() => onSelect(item.id)}
-                    >
-                      <img src={item.previewUrl} alt="" className="h-10 w-10 shrink-0 object-cover" />
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium">{item.name}</span>
-                        <span className="text-xs text-[var(--muted)]">
-                          {item.width} × {item.height} px
+        ) : (
+          <>
+            <ul className="space-y-2">
+              {queue.map((item, index) => {
+                const checked = checkedIds.includes(item.id);
+                const active = selectedId === item.id;
+                return (
+                  <li
+                    key={item.id}
+                    draggable
+                    onDragStart={() => {
+                      dragIndex.current = index;
+                    }}
+                    onDragOver={(event) => {
+                      if (dragIndex.current !== null) {
+                        event.preventDefault();
+                      }
+                    }}
+                    onDrop={() => {
+                      if (dragIndex.current !== null) {
+                        onReorder(dragIndex.current, index);
+                      }
+                      dragIndex.current = null;
+                    }}
+                    onDragEnd={() => {
+                      dragIndex.current = null;
+                    }}
+                    className={`rounded-2xl p-2 transition-colors ${
+                      active ? "bg-[var(--accent-soft)]" : "bg-[var(--fill)]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <input
+                        type="checkbox"
+                        className="check"
+                        checked={checked}
+                        onChange={() => onToggleChecked(item.id)}
+                        aria-label={`${item.name} seç`}
+                      />
+                      <button
+                        type="button"
+                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                        onClick={() => onSelect(item.id)}
+                      >
+                        <img
+                          src={item.previewUrl}
+                          alt=""
+                          className="h-10 w-10 shrink-0 rounded-xl object-cover"
+                        />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium">{item.name}</span>
+                          <span className="hint block">
+                            {item.width} × {item.height} px
+                          </span>
                         </span>
-                      </span>
-                    </button>
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-1 pl-6">
-                    {downloadFormats.map((format) => (
-                      <button
-                        key={format}
-                        type="button"
-                        className="btn min-h-9 px-2 py-1 text-xs"
-                        onClick={() => onExportImage(item.id, format)}
-                        disabled={busy}
-                        aria-label={`${item.name} ${FILE_FORMATS[format]} indir`}
-                      >
-                        {FILE_FORMATS[format]}
                       </button>
-                    ))}
-                    <button
-                      type="button"
-                      className="btn min-h-9 px-2 py-1 text-xs"
-                      onClick={() => onReorder(index, index - 1)}
-                      disabled={index === 0}
-                    >
-                      Yukarı
-                    </button>
-                    <button
-                      type="button"
-                      className="btn min-h-9 px-2 py-1 text-xs"
-                      onClick={() => onReorder(index, index + 1)}
-                      disabled={index === queue.length - 1}
-                    >
-                      Aşağı
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-danger min-h-9 px-2 py-1 text-xs"
-                      onClick={() => onRemove(item.id)}
-                    >
-                      Kaldır
-                    </button>
-                  </div>
-                </div>
-              );
-            })
-          )}
-          {queue.length > 0 ? (
-            <div className="grid grid-cols-1 gap-2">
-              {isPng ? (
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-[var(--muted)]">Toplu indirme türü</span>
-                  <div role="group" aria-label="Toplu indirme türü" className="flex">
-                    {downloadFormats.map((format) => (
                       <button
-                        key={format}
                         type="button"
-                        aria-pressed={fileFormat === format}
-                        disabled={busy}
-                        className={`chip min-w-14 first:rounded-l-lg last:rounded-r-lg ${
-                          fileFormat === format ? "chip-active" : ""
-                        }`}
-                        onClick={() => onSettingsChange({ paperlessFormat: format })}
+                        className="icon-btn icon-btn-ghost icon-btn-danger"
+                        onClick={() => onRemove(item.id)}
+                        aria-label={`${item.name} kaldır`}
+                        title="Kaldır"
                       >
-                        {FILE_FORMATS[format]}
+                        <Icon name="trash" size={16} />
                       </button>
-                    ))}
+                    </div>
+                    <div className="mt-2 flex items-center gap-1.5 pl-8">
+                      {downloadFormats.map((format) => (
+                        <button
+                          key={format}
+                          type="button"
+                          className="chip"
+                          onClick={() => onExportImage(item.id, format)}
+                          disabled={busy}
+                          aria-label={`${item.name} ${FILE_FORMATS[format]} indir`}
+                        >
+                          <Icon name="download" size={13} />
+                          {FILE_FORMATS[format]}
+                        </button>
+                      ))}
+                      {multiple ? (
+                        <span className="ml-auto flex">
+                          <button
+                            type="button"
+                            className="icon-btn icon-btn-ghost h-8 w-8"
+                            onClick={() => onReorder(index, index - 1)}
+                            disabled={index === 0}
+                            aria-label={`${item.name} yukarı taşı`}
+                            title="Yukarı"
+                          >
+                            <Icon name="up" size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-btn icon-btn-ghost h-8 w-8"
+                            onClick={() => onReorder(index, index + 1)}
+                            disabled={index === queue.length - 1}
+                            aria-label={`${item.name} aşağı taşı`}
+                            title="Aşağı"
+                          >
+                            <Icon name="down" size={16} />
+                          </button>
+                        </span>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <button type="button" className="btn btn-tinted w-full" onClick={onPickFiles}>
+              <Icon name="plus" size={16} />
+              Dosya ekle
+            </button>
+            {multiple ? (
+              <div className="space-y-2 border-t border-[var(--line)] pt-3">
+                {paperless ? (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm">Toplu indirme</span>
+                    <div role="group" aria-label="Toplu indirme türü" className="segmented w-32">
+                      {downloadFormats.map((format) => (
+                        <button
+                          key={format}
+                          type="button"
+                          className="min-h-7 text-xs"
+                          aria-pressed={fileFormat === format}
+                          disabled={busy}
+                          onClick={() => onSettingsChange({ paperlessFormat: format })}
+                        >
+                          {FILE_FORMATS[format]}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ) : null}
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={onExportCheckedFiles}
-                disabled={busy || checkedCount === 0}
-              >
-                Seçilenleri tek tek {formatLabel} indir
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={onExportZip}
-                disabled={busy || checkedCount === 0}
-              >
-                Seçilenleri {formatLabel} ZIP indir
-              </button>
-            </div>
-          ) : null}
-        </div>
+                ) : null}
+                <button
+                  type="button"
+                  className="btn w-full text-[13px]"
+                  onClick={onExportCheckedFiles}
+                  disabled={busy || checkedCount === 0}
+                >
+                  <Icon name="download" size={15} />
+                  Seçilenleri tek tek {formatLabel} indir
+                </button>
+              </div>
+            ) : null}
+          </>
+        )}
       </Section>
 
-      {isPng ? null : (
+      {paperless ? null : (
         <Section title="Kağıt">
           <select
             className="field"
@@ -282,11 +307,10 @@ export function Inspector({
             <option value="custom">Özel (cm/mm)</option>
           </select>
           {settings.paperPreset === "custom" ? (
-            <div className="grid grid-cols-[auto_1fr_1fr] items-end gap-2">
-              <label className="text-xs text-[var(--muted)]">
-                Birim
+            <div className="grid grid-cols-[76px_1fr_1fr] items-end gap-2">
+              <Labeled label="Birim">
                 <select
-                  className="field mt-1"
+                  className="field"
                   value={settings.customPaperUnit}
                   onChange={(event) =>
                     onSettingsChange({ customPaperUnit: event.target.value as LengthUnit })
@@ -295,124 +319,135 @@ export function Inspector({
                   <option value="mm">mm</option>
                   <option value="cm">cm</option>
                 </select>
-              </label>
-              <label className="min-w-0 text-xs text-[var(--muted)]">
-                Genişlik
+              </Labeled>
+              <Labeled label="Genişlik">
                 <NumberField
-                  className="mt-1"
                   min={1}
                   value={settings.customPaperWidth}
                   onChange={(next) => onSettingsChange({ customPaperWidth: next })}
                   label="Kağıt genişliği"
                 />
-              </label>
-              <label className="min-w-0 text-xs text-[var(--muted)]">
-                Yükseklik
+              </Labeled>
+              <Labeled label="Yükseklik">
                 <NumberField
-                  className="mt-1"
                   min={1}
                   value={settings.customPaperHeight}
                   onChange={(next) => onSettingsChange({ customPaperHeight: next })}
                   label="Kağıt yüksekliği"
                 />
-              </label>
+              </Labeled>
             </div>
           ) : null}
         </Section>
       )}
 
-      <Section id="frame-size" title={isPng ? "Kağıtsız ölçü" : "Kesim çerçevesi"}>
-        <select
-          className="field"
-          aria-label={isPng ? "Kağıtsız ölçü" : "Kesim çerçevesi ölçüsü"}
-          value={settings.framePreset}
-          onChange={(event) => {
-            const preset = event.target.value as FramePresetId;
-            if (preset === "custom") {
-              setCustomFrame(frameWidthCm, frameHeightCm);
-            } else {
-              onSettingsChange({ framePreset: preset });
-            }
-          }}
-        >
-          {Object.entries(FRAME_PRESETS).map(([id, preset]) => (
-            <option key={id} value={id}>
-              {preset.label}
-            </option>
+      <Section id="frame-size" title={paperless ? "Kağıtsız ölçü" : "Kesim ölçüsü"}>
+        <div role="group" aria-label="Hazır ölçüler" className="grid grid-cols-4 gap-1.5">
+          {(Object.keys(FRAME_PRESETS) as Array<Exclude<FramePresetId, "custom">>).map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={settings.framePreset === id}
+              className={`chip px-1 text-[11px] ${settings.framePreset === id ? "chip-active" : ""}`}
+              onClick={() => onSettingsChange({ framePreset: id })}
+            >
+              {FRAME_PRESETS[id].label.replace(" cm", "")}
+            </button>
           ))}
-          <option value="custom">Özel</option>
-        </select>
-        <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
-          <label className="min-w-0 text-xs text-[var(--muted)]">
-            Genişlik (cm)
+          <button
+            type="button"
+            aria-pressed={settings.framePreset === "custom"}
+            className={`chip col-span-2 px-1 text-[11px] ${settings.framePreset === "custom" ? "chip-active" : ""}`}
+            onClick={() => setCustomFrame(frameWidthCm, frameHeightCm)}
+          >
+            Özel
+          </button>
+        </div>
+        <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+          <Labeled label="Genişlik (cm)">
             <NumberField
-              className="mt-1"
               min={MIN_FRAME_CM}
               max={MAX_FRAME_CM}
               value={frameWidthCm}
               onChange={(next) => setCustomFrame(next, frameHeightCm)}
               label="Genişlik (cm)"
             />
-          </label>
-          <label className="min-w-0 text-xs text-[var(--muted)]">
-            Yükseklik (cm)
+          </Labeled>
+          <button
+            type="button"
+            className="icon-btn mb-[3px]"
+            title="Genişlik ve yüksekliği değiştir"
+            aria-label="Genişlik ve yüksekliği değiştir"
+            onClick={() => setCustomFrame(frameHeightCm, frameWidthCm)}
+          >
+            <Icon name="swap" size={16} />
+          </button>
+          <Labeled label="Yükseklik (cm)">
             <NumberField
-              className="mt-1"
               min={MIN_FRAME_CM}
               max={MAX_FRAME_CM}
               value={frameHeightCm}
               onChange={(next) => setCustomFrame(frameWidthCm, next)}
               label="Yükseklik (cm)"
             />
-          </label>
-          <button
-            type="button"
-            className="btn"
-            title="Genişlik ve yüksekliği değiştir"
-            aria-label="Genişlik ve yüksekliği değiştir"
-            onClick={() => setCustomFrame(frameHeightCm, frameWidthCm)}
-          >
-            ⇄
-          </button>
+          </Labeled>
         </div>
-        {isPng ? (
-          <p className="text-xs text-[var(--muted)]">
-            Kağıtsız PNG veya PDF · {pngPixels.width} × {pngPixels.height} px · {Math.round(pngPixels.dpi)} DPI
-          </p>
-        ) : (
-          <p className="text-xs text-[var(--muted)]">Çerçeve kağıdın ortasına yerleşir.</p>
-        )}
+        <p className="hint">
+          {paperless
+            ? `${pngPixels.width} × ${pngPixels.height} px · ${Math.round(pngPixels.dpi)} DPI`
+            : "Görsel kağıdın ortasına yerleşir."}
+        </p>
       </Section>
 
-      {isPng ? null : (
+      <Section title="Yerleşim">
+        <div role="group" aria-label="Yerleşim" className="segmented">
+          {(Object.keys(FIT_MODES) as FitMode[]).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={settings.fitMode === mode}
+              onClick={() => onSettingsChange({ fitMode: mode })}
+              title={FIT_MODES[mode].hint}
+            >
+              {FIT_MODES[mode].label}
+            </button>
+          ))}
+        </div>
+        <p className="hint">{FIT_MODES[settings.fitMode].hint}</p>
+      </Section>
+
+      {paperless ? null : (
         <Section title="Kenarlık">
-          <label className="flex items-center justify-between text-sm">
+          <label className="flex items-center justify-between gap-3 text-sm">
             <span>Kesim çizgisi</span>
             <input
               type="checkbox"
+              role="switch"
+              className="switch"
               checked={settings.borderEnabled}
               onChange={(event) => onSettingsChange({ borderEnabled: event.target.checked })}
             />
           </label>
 
           {settings.borderEnabled ? (
-            <div className="space-y-3">
-              <div className="grid grid-cols-3 gap-1">
+            <div className="space-y-3 border-t border-[var(--line)] pt-3">
+              <div role="group" aria-label="Çizgi stili" className="segmented">
                 {(Object.keys(BORDER_STYLES) as BorderStyle[]).map((style) => (
                   <button
                     key={style}
                     type="button"
-                    className={`btn min-h-10 px-1 text-xs ${
-                      settings.borderStyle === style ? "btn-primary" : ""
-                    }`}
+                    aria-pressed={settings.borderStyle === style}
                     onClick={() => onSettingsChange({ borderStyle: style })}
                   >
                     {BORDER_STYLES[style].label}
                   </button>
                 ))}
               </div>
-              <label className="block text-xs text-[var(--muted)]">
-                Kalınlık · {settings.borderThicknessPx}px
+              <label className="block">
+                <span className="flex justify-between text-sm">
+                  Kalınlık
+                  <span className="text-[var(--muted)]">{settings.borderThicknessPx} px</span>
+                </span>
                 <input
                   className="mt-2 w-full"
                   type="range"
@@ -433,10 +468,12 @@ export function Inspector({
                   onChange={(event) => onSettingsChange({ borderColor: event.target.value })}
                 />
               </label>
-              <label className="flex items-center justify-between text-sm">
+              <label className="flex items-center justify-between gap-3 text-sm">
                 Köşe makasları
                 <input
                   type="checkbox"
+                  role="switch"
+                  className="switch"
                   checked={settings.cornerScissors}
                   onChange={(event) => onSettingsChange({ cornerScissors: event.target.checked })}
                 />
@@ -445,23 +482,6 @@ export function Inspector({
           ) : null}
         </Section>
       )}
-
-      <Section title="Sığdırma">
-        <div className="grid grid-cols-3 gap-1">
-          {(Object.keys(FIT_MODES) as FitMode[]).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className={`btn min-h-10 px-1 text-xs ${settings.fitMode === mode ? "btn-primary" : ""}`}
-              onClick={() => onSettingsChange({ fitMode: mode })}
-              title={FIT_MODES[mode].hint}
-            >
-              {FIT_MODES[mode].label}
-            </button>
-          ))}
-        </div>
-        <p className="text-xs text-[var(--muted)]">{FIT_MODES[settings.fitMode].hint}</p>
-      </Section>
     </aside>
   );
 }

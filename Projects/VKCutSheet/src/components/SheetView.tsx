@@ -60,25 +60,8 @@ export function SheetView({
         ...style,
       }}
     >
-      {showGuides && !isPng ? (
-        <>
-          <div className="pointer-events-none absolute left-2 top-2 bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
-            {paper.widthMm.toFixed(1)} × {paper.heightMm.toFixed(1)} mm
-          </div>
-          <div
-            className="pointer-events-none absolute border border-neutral-400"
-            style={{
-              left: `${frame.xMm}mm`,
-              top: `${frame.yMm}mm`,
-              width: `${frame.widthMm}mm`,
-              height: `${frame.heightMm}mm`,
-            }}
-          />
-        </>
-      ) : null}
-
       <div
-        className="absolute overflow-hidden bg-white"
+        className={`absolute overflow-hidden ${image ? "bg-white" : "bg-neutral-100"}`}
         style={{
           left: `${frame.xMm}mm`,
           top: `${frame.yMm}mm`,
@@ -97,14 +80,10 @@ export function SheetView({
               top: `${fitted.yMm - frame.yMm}mm`,
               width: `${fitted.widthMm}mm`,
               height: `${fitted.heightMm}mm`,
-              objectFit: settings.fitMode === "fill" ? "fill" : "fill",
+              objectFit: "fill",
             }}
           />
-        ) : (
-          <div className="flex h-full items-center justify-center text-sm text-neutral-400">
-            Görsel yok
-          </div>
-        )}
+        ) : null}
       </div>
 
       {settings.borderEnabled && !isPng ? (
@@ -137,22 +116,16 @@ export function SheetView({
         </div>
       ) : null}
 
-      {showGuides && isPng ? (
-        <div className="pointer-events-none absolute left-2 top-2 bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
-          Kağıtsız · {(frame.widthMm / 10).toFixed(1)} × {(frame.heightMm / 10).toFixed(1)} cm
-        </div>
-      ) : null}
-
-      {showGuides && !isPng ? (
+      {showGuides && !isPng && !settings.borderEnabled ? (
         <div
-          className="pointer-events-none absolute text-[10px] font-medium text-neutral-600"
+          className="pointer-events-none absolute border border-dashed border-neutral-300"
           style={{
             left: `${frame.xMm}mm`,
-            top: `calc(${frame.yMm + frame.heightMm}mm + 4px)`,
+            top: `${frame.yMm}mm`,
+            width: `${frame.widthMm}mm`,
+            height: `${frame.heightMm}mm`,
           }}
-        >
-          {(frame.widthMm / 10).toFixed(1)} × {(frame.heightMm / 10).toFixed(1)} cm
-        </div>
+        />
       ) : null}
     </div>
   );

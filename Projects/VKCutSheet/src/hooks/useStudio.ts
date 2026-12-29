@@ -58,6 +58,19 @@ export function useStudio() {
     });
   }, [queue]);
 
+  useEffect(() => {
+    if (!status || busyLabel) {
+      return;
+    }
+    const timer = window.setTimeout(() => setStatus(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [busyLabel, status]);
+
+  const dismissMessage = useCallback(() => {
+    setStatus(null);
+    setError(null);
+  }, []);
+
   const updateSettings = useCallback((patch: Partial<StudioSettings>) => {
     setSettings((current) => ({ ...current, ...patch }));
   }, []);
@@ -237,6 +250,7 @@ export function useStudio() {
     busyLabel,
     status,
     error,
+    dismissMessage,
     appendImages,
     removeImage,
     reorderImage,

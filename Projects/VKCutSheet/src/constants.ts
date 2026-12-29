@@ -68,9 +68,9 @@ export const BORDER_STYLES: Record<BorderStyle, { label: string; preview: string
 };
 
 export const FIT_MODES: Record<FitMode, { label: string; hint: string }> = {
-  fill: { label: "Doldur", hint: "Kutuya yay" },
-  cover: { label: "Kapla", hint: "Kutuya kırp" },
-  contain: { label: "Sığdır", hint: "Oranı koru" },
+  fill: { label: "Doldur", hint: "Görsel ölçüye tam yayılır." },
+  cover: { label: "Kapla", hint: "Oran korunur, taşan kenarlar kırpılır." },
+  contain: { label: "Sığdır", hint: "Görselin tamamı oranı korunarak sığar." },
 };
 
 export const DEFAULT_SETTINGS: StudioSettings = {

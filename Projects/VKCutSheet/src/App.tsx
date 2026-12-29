@@ -1,6 +1,8 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type DragEvent } from "react";
+import { ExportDock } from "./components/ExportDock";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
+import { Icon } from "./components/Icon";
 import { Inspector } from "./components/Inspector";
 import { PreviewStage } from "./components/PreviewStage";
 import { SheetView } from "./components/SheetView";
@@ -10,12 +12,20 @@ import { centerFrame, resolveFileFormat, resolveFrameSize } from "./lib/layout";
 
 type MobilePanel = "preview" | "files";
 
+function hasFiles(event: DragEvent): boolean {
+  return Array.from(event.dataTransfer.types).includes("Files");
+}
+
 export default function App() {
   const theme = useTheme();
   const studio = useStudio();
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>("preview");
+  const [dragging, setDragging] = useState(false);
+  const dragDepth = useRef(0);
   const fileCount = studio.queue.length;
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const busy = studio.busyLabel !== null;
+  const message = studio.busyLabel ?? studio.error ?? studio.status;
 
   const openFilePicker = () => {
     fileInputRef.current?.click();
@@ -28,25 +38,69 @@ export default function App() {
     }
   };
 
+  const editSize = () => {
+    setMobilePanel("files");
+    window.requestAnimationFrame(() => {
+      const section = document.getElementById("frame-size");
+      const panel = section?.closest("aside");
+      if (section && panel) {
+        panel.scrollTo({
+          top: panel.scrollTop + section.getBoundingClientRect().top - panel.getBoundingClientRect().top - 12,
+          behavior: "smooth",
+        });
+        if (window.matchMedia("(min-width: 768px)").matches) {
+          section.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+        }
+      }
+    });
+  };
+
   return (
     <div className="relative min-h-screen">
-      <div className="app-chrome relative z-10 flex h-dvh max-h-dvh flex-col overflow-hidden">
+      <div className="backdrop" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
+
+      <div
+        className="app-chrome relative z-10 mx-auto flex h-dvh max-h-dvh max-w-[1600px] flex-col gap-2 overflow-hidden px-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:gap-3 md:px-4 md:pt-[max(1rem,env(safe-area-inset-top))]"
+        onDragEnter={(event) => {
+          if (hasFiles(event)) {
+            event.preventDefault();
+            dragDepth.current += 1;
+            setDragging(true);
+          }
+        }}
+        onDragOver={(event) => {
+          if (hasFiles(event)) {
+            event.preventDefault();
+          }
+        }}
+        onDragLeave={(event) => {
+          if (hasFiles(event)) {
+            dragDepth.current = Math.max(0, dragDepth.current - 1);
+            if (dragDepth.current === 0) {
+              setDragging(false);
+            }
+          }
+        }}
+        onDrop={(event) => {
+          if (hasFiles(event)) {
+            event.preventDefault();
+            dragDepth.current = 0;
+            setDragging(false);
+            handleFiles(Array.from(event.dataTransfer.files));
+          }
+        }}
+      >
         <Header
           preference={theme.preference}
           onThemeChange={theme.setPreference}
           outputFormat={studio.settings.outputFormat}
           onOutputFormatChange={(outputFormat) => studio.updateSettings({ outputFormat })}
-          fileFormat={resolveFileFormat(studio.settings)}
-          onExport={(format) => {
-            void studio.exportSelected(format);
-          }}
-          onExportZip={() => {
-            void studio.exportZip();
-          }}
-          onPrint={studio.printAll}
-          busy={studio.busyLabel !== null}
-          checkedCount={studio.checkedImages.length}
-          hasSelection={studio.selected !== null}
+          busy={busy}
         />
 
         <input
@@ -61,47 +115,26 @@ export default function App() {
           }}
         />
 
-        <div className="border-b border-[var(--line)] px-3 py-2 md:hidden">
+        <div role="tablist" aria-label="Görünüm" className="segmented shrink-0 md:hidden">
           <button
             type="button"
-            className="btn btn-primary min-h-14 w-full flex-col gap-0.5 py-2.5"
-            onClick={openFilePicker}
-          >
-            <span>{fileCount === 0 ? "Dosya seç" : "Dosya ekle"}</span>
-            <span className="text-xs font-medium opacity-80">
-              {fileCount === 0
-                ? "Galeriden bir veya daha fazla görsel"
-                : `${fileCount} görsel seçildi · yenisini ekle`}
-            </span>
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 border-b border-[var(--line)] md:hidden">
-          <button
-            type="button"
-            className={`min-h-11 text-sm font-semibold ${
-              mobilePanel === "preview"
-                ? "border-b-2 border-[var(--accent)] text-[var(--text)]"
-                : "text-[var(--muted)]"
-            }`}
+            role="tab"
+            aria-selected={mobilePanel === "preview"}
             onClick={() => setMobilePanel("preview")}
           >
             Önizleme
           </button>
           <button
             type="button"
-            className={`min-h-11 text-sm font-semibold ${
-              mobilePanel === "files"
-                ? "border-b-2 border-[var(--accent)] text-[var(--text)]"
-                : "text-[var(--muted)]"
-            }`}
+            role="tab"
+            aria-selected={mobilePanel === "files"}
             onClick={() => setMobilePanel("files")}
           >
             {fileCount > 0 ? `Dosyalar (${fileCount})` : "Dosyalar"}
           </button>
         </div>
 
-        <main className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+        <main className="flex min-h-0 flex-1 flex-col gap-2 md:flex-row md:gap-4">
           <Inspector
             className={mobilePanel === "files" ? "min-h-0 max-md:flex-1" : "max-md:hidden"}
             settings={studio.settings}
@@ -110,11 +143,10 @@ export default function App() {
             selectedId={studio.selectedId}
             checkedIds={studio.checkedIds}
             allChecked={studio.allChecked}
-            busy={studio.busyLabel !== null}
+            busy={busy}
             onSelect={studio.setSelectedId}
             onToggleChecked={studio.toggleChecked}
             onToggleAllChecked={studio.toggleAllChecked}
-            onFiles={handleFiles}
             onPickFiles={openFilePicker}
             onRemove={studio.removeImage}
             onReorder={studio.reorderImage}
@@ -127,55 +159,76 @@ export default function App() {
             onExportCheckedFiles={() => {
               void studio.exportCheckedFiles();
             }}
-            onExportZip={() => {
-              void studio.exportZip();
-            }}
           />
-          <div
-            className={`min-h-0 min-w-0 flex-1 flex-col ${
-              mobilePanel === "preview" ? "flex" : "hidden md:flex"
-            }`}
-          >
-            <PreviewStage
-              paper={studio.paper}
-              frame={studio.frame}
-              image={studio.selected}
-              settings={studio.settings}
-              zoom={studio.zoom}
-              onZoomChange={studio.setZoom}
-              fits={studio.fits}
-              checkedCount={studio.checkedImages.length}
-              queueCount={studio.queue.length}
-              queue={studio.queue}
-              selectedId={studio.selectedId}
-              onSelect={studio.setSelectedId}
-              onPickFiles={openFilePicker}
-              onEditSize={() => {
-                setMobilePanel("files");
-                window.requestAnimationFrame(() => {
-                  const section = document.getElementById("frame-size");
-                  const panel = section?.closest("aside");
-                  if (section && panel) {
-                    panel.scrollTop +=
-                      section.getBoundingClientRect().top - panel.getBoundingClientRect().top - 12;
-                  }
-                });
-              }}
-            />
+
+          <div className="flex min-h-0 min-w-0 flex-col gap-2 max-md:contents md:flex-1 md:gap-3">
+            <div
+              className={`min-h-0 flex-1 flex-col ${mobilePanel === "preview" ? "flex" : "hidden md:flex"}`}
+            >
+              <PreviewStage
+                paper={studio.paper}
+                frame={studio.frame}
+                image={studio.selected}
+                settings={studio.settings}
+                zoom={studio.zoom}
+                onZoomChange={studio.setZoom}
+                fits={studio.fits}
+                queue={studio.queue}
+                selectedId={studio.selectedId}
+                onSelect={studio.setSelectedId}
+                onPickFiles={openFilePicker}
+                onEditSize={editSize}
+              />
+            </div>
+
+            <div className="relative flex shrink-0 flex-col">
+              {message ? (
+                <div
+                  role="status"
+                  className="toast glass-pill mx-auto mb-2 flex w-max max-w-full items-center gap-2 px-4 py-1.5 text-xs font-medium"
+                >
+                  {busy ? (
+                    <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-[var(--accent)] border-t-transparent" />
+                  ) : null}
+                  <span className={!busy && studio.error ? "text-[var(--danger)]" : ""}>{message}</span>
+                  {!busy ? (
+                    <button
+                      type="button"
+                      className="text-[var(--muted)]"
+                      onClick={studio.dismissMessage}
+                      aria-label="Mesajı kapat"
+                    >
+                      <Icon name="close" size={14} />
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+              <ExportDock
+                paperless={studio.settings.outputFormat === "png"}
+                fileFormat={resolveFileFormat(studio.settings)}
+                fileCount={fileCount}
+                checkedCount={studio.checkedImages.length}
+                busy={busy}
+                onPickFiles={openFilePicker}
+                onExport={(format) => {
+                  void studio.exportSelected(format);
+                }}
+                onExportZip={() => {
+                  void studio.exportZip();
+                }}
+                onPrint={studio.printAll}
+              />
+            </div>
           </div>
         </main>
 
-        {studio.busyLabel || studio.status || studio.error ? (
-          <div role="status" className="shrink-0 border-t border-[var(--line)] bg-[var(--panel)] px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm">
-            {studio.busyLabel ? <p>{studio.busyLabel}</p> : null}
-            {studio.error ? <p className="text-[var(--danger)]">{studio.error}</p> : null}
-            {!studio.busyLabel && studio.status ? (
-              <p className="text-[var(--muted)]">{studio.status}</p>
-            ) : null}
+        <Footer />
+
+        {dragging ? (
+          <div className="pointer-events-none absolute inset-3 z-30 flex items-center justify-center rounded-[28px] border-2 border-dashed border-[var(--accent)] bg-[var(--accent-soft)] backdrop-blur-sm">
+            <p className="glass-pill px-5 py-3 text-sm font-semibold">Görselleri buraya bırakın</p>
           </div>
         ) : null}
-
-        <Footer />
       </div>
 
       <div className="print-root">
