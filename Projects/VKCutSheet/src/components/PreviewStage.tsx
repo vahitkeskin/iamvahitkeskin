@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { QueuedImage, RectMm, SizeMm, StudioSettings, ZoomMode } from "../types";
+import { resolvePngPixelSize } from "../lib/png";
 import { SheetView } from "./SheetView";
 
 interface PreviewStageProps {
@@ -16,6 +17,7 @@ interface PreviewStageProps {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onPickFiles: () => void;
+  onEditSize: () => void;
 }
 
 const ZOOM_OPTIONS: Array<{ id: ZoomMode; label: string }> = [
@@ -39,9 +41,13 @@ export function PreviewStage({
   selectedId,
   onSelect,
   onPickFiles,
+  onEditSize,
 }: PreviewStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [fitScale, setFitScale] = useState(0.45);
+  const isPng = settings.outputFormat === "png";
+  const pngPixels = resolvePngPixelSize(frame);
+  const frameLabel = `${(frame.widthMm / 10).toFixed(1)} × ${(frame.heightMm / 10).toFixed(1)} cm`;
 
   useEffect(() => {
     const node = stageRef.current;
@@ -55,35 +61,46 @@ export function PreviewStage({
       const availableHeight = Math.max(96, node.clientHeight - padding);
       const paperWidthPx = (paper.widthMm / 25.4) * 96;
       const paperHeightPx = (paper.heightMm / 25.4) * 96;
-      setFitScale(Math.min(availableWidth / paperWidthPx, availableHeight / paperHeightPx, 1));
+      setFitScale(
+        Math.min(availableWidth / paperWidthPx, availableHeight / paperHeightPx, isPng ? 4 : 1),
+      );
     };
 
     update();
     const observer = new ResizeObserver(update);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [paper.heightMm, paper.widthMm]);
+  }, [isPng, paper.heightMm, paper.widthMm]);
 
   const scale = zoom === "fit" ? fitScale : zoom;
 
   return (
     <section className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--desk)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--panel)] px-3 py-2 sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-[var(--line)] bg-[var(--panel)] px-2 py-1.5 min-[360px]:px-3 sm:gap-2 sm:px-4 sm:py-2">
         <div className="hidden min-w-0 sm:block">
-          <p className="text-sm font-semibold">Sayfa önizlemesi</p>
+          <p className="text-sm font-semibold">{isPng ? "PNG önizlemesi" : "Sayfa önizlemesi"}</p>
           <p className="truncate text-xs text-[var(--muted)]">
-            {paper.widthMm.toFixed(0)} × {paper.heightMm.toFixed(0)} mm kağıt ·{" "}
-            {(frame.widthMm / 10).toFixed(1)} × {(frame.heightMm / 10).toFixed(1)} cm kesim
+            {isPng
+              ? `${frameLabel} · ${pngPixels.width} × ${pngPixels.height} px · kağıtsız`
+              : `${paper.widthMm.toFixed(0)} × ${paper.heightMm.toFixed(0)} mm kağıt · ${frameLabel} kesim`}
             {queueCount > 0 ? ` · ${checkedCount}/${queueCount} seçili` : ""}
           </p>
         </div>
+        <button
+          type="button"
+          className="chip shrink-0 rounded-lg md:hidden!"
+          onClick={onEditSize}
+          aria-label={`Ölçüyü değiştir: ${frameLabel}`}
+        >
+          {frameLabel} ✎
+        </button>
         <div className="flex max-w-full overflow-x-auto">
           {ZOOM_OPTIONS.map((option) => (
             <button
               key={String(option.id)}
               type="button"
-              className={`btn min-h-9 rounded-none px-2.5 text-xs ${
-                zoom === option.id ? "btn-primary" : ""
+              className={`chip shrink-0 first:rounded-l-lg last:rounded-r-lg ${
+                zoom === option.id ? "chip-active" : ""
               }`}
               onClick={() => onZoomChange(option.id)}
             >

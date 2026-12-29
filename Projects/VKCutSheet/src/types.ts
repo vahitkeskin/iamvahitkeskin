@@ -1,5 +1,7 @@
 export type ThemePreference = "light" | "dark" | "system";
 
+export type OutputFormat = "pdf" | "png";
+
 export type PaperPresetId = "a4" | "a5" | "a3" | "letter" | "custom";
 
 export type FramePresetId =
@@ -30,6 +32,7 @@ export interface RectMm extends SizeMm {
 }
 
 export interface StudioSettings {
+  outputFormat: OutputFormat;
   paperPreset: PaperPresetId;
   customPaperUnit: LengthUnit;
   customPaperWidth: number;

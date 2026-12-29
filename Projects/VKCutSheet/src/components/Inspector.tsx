@@ -3,8 +3,14 @@ import {
   BORDER_STYLES,
   FIT_MODES,
   FRAME_PRESETS,
+  MAX_FRAME_CM,
+  MIN_FRAME_CM,
+  OUTPUT_FORMATS,
   PAPER_PRESETS,
 } from "../constants";
+import { resolveFrameSize } from "../lib/layout";
+import { resolvePngPixelSize } from "../lib/png";
+import { mmToCm } from "../lib/units";
 import type {
   BorderStyle,
   FitMode,
@@ -14,6 +20,7 @@ import type {
   QueuedImage,
   StudioSettings,
 } from "../types";
+import { NumberField } from "./NumberField";
 
 interface InspectorProps {
   settings: StudioSettings;
@@ -31,14 +38,14 @@ interface InspectorProps {
   onRemove: (id: string) => void;
   onReorder: (fromIndex: number, toIndex: number) => void;
   onExportImage: (id: string) => void;
-  onExportCheckedPdfs: () => void;
+  onExportCheckedFiles: () => void;
   onExportZip: () => void;
   className?: string;
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
-    <section className="space-y-2 border-b border-[var(--line)] pb-4 last:border-b-0 last:pb-0">
+    <section id={id} className="space-y-2 border-b border-[var(--line)] pb-4 last:border-b-0 last:pb-0">
       <h2 className="text-sm font-semibold">{title}</h2>
       {children}
     </section>
@@ -61,11 +68,22 @@ export function Inspector({
   onRemove,
   onReorder,
   onExportImage,
-  onExportCheckedPdfs,
+  onExportCheckedFiles,
   onExportZip,
   className,
 }: InspectorProps) {
   const checkedCount = checkedIds.length;
+  const isPng = settings.outputFormat === "png";
+  const formatLabel = OUTPUT_FORMATS[settings.outputFormat].label;
+  const frameSize = resolveFrameSize(settings);
+  const pngPixels = resolvePngPixelSize(frameSize);
+  const frameWidthCm =
+    settings.framePreset === "custom" ? settings.customFrameWidthCm : mmToCm(frameSize.widthMm);
+  const frameHeightCm =
+    settings.framePreset === "custom" ? settings.customFrameHeightCm : mmToCm(frameSize.heightMm);
+  const setCustomFrame = (widthCm: number, heightCm: number) => {
+    onSettingsChange({ framePreset: "custom", customFrameWidthCm: widthCm, customFrameHeightCm: heightCm });
+  };
   const [dragging, setDragging] = useState(false);
   const dragIndex = useRef<number | null>(null);
 
@@ -167,7 +185,7 @@ export function Inspector({
                       onClick={() => onExportImage(item.id)}
                       disabled={busy}
                     >
-                      PDF
+                      {formatLabel}
                     </button>
                     <button
                       type="button"
@@ -202,10 +220,10 @@ export function Inspector({
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={onExportCheckedPdfs}
+                onClick={onExportCheckedFiles}
                 disabled={busy || checkedCount === 0}
               >
-                Seçilenleri tek tek indir
+                Seçilenleri tek tek {formatLabel} indir
               </button>
               <button
                 type="button"
@@ -220,62 +238,74 @@ export function Inspector({
         </div>
       </Section>
 
-      <Section title="Kağıt">
-        <select
-          className="field"
-          value={settings.paperPreset}
-          onChange={(event) => onSettingsChange({ paperPreset: event.target.value as PaperPresetId })}
-        >
-          {Object.entries(PAPER_PRESETS).map(([id, preset]) => (
-            <option key={id} value={id}>
-              {preset.label}
-            </option>
-          ))}
-          <option value="custom">Özel (cm/mm)</option>
-        </select>
-        {settings.paperPreset === "custom" ? (
-          <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
-            <select
-              className="field"
-              value={settings.customPaperUnit}
-              onChange={(event) =>
-                onSettingsChange({ customPaperUnit: event.target.value as LengthUnit })
-              }
-            >
-              <option value="mm">mm</option>
-              <option value="cm">cm</option>
-            </select>
-            <input
-              className="field"
-              type="number"
-              min={1}
-              step={0.1}
-              value={settings.customPaperWidth}
-              onChange={(event) =>
-                onSettingsChange({ customPaperWidth: Number(event.target.value) })
-              }
-              aria-label="Kağıt genişliği"
-            />
-            <input
-              className="field"
-              type="number"
-              min={1}
-              step={0.1}
-              value={settings.customPaperHeight}
-              onChange={(event) =>
-                onSettingsChange({ customPaperHeight: Number(event.target.value) })
-              }
-              aria-label="Kağıt yüksekliği"
-            />
-          </div>
-        ) : null}
-      </Section>
+      {isPng ? null : (
+        <Section title="Kağıt">
+          <select
+            className="field"
+            aria-label="Kağıt ölçüsü"
+            value={settings.paperPreset}
+            onChange={(event) => onSettingsChange({ paperPreset: event.target.value as PaperPresetId })}
+          >
+            {Object.entries(PAPER_PRESETS).map(([id, preset]) => (
+              <option key={id} value={id}>
+                {preset.label}
+              </option>
+            ))}
+            <option value="custom">Özel (cm/mm)</option>
+          </select>
+          {settings.paperPreset === "custom" ? (
+            <div className="grid grid-cols-[auto_1fr_1fr] items-end gap-2">
+              <label className="text-xs text-[var(--muted)]">
+                Birim
+                <select
+                  className="field mt-1"
+                  value={settings.customPaperUnit}
+                  onChange={(event) =>
+                    onSettingsChange({ customPaperUnit: event.target.value as LengthUnit })
+                  }
+                >
+                  <option value="mm">mm</option>
+                  <option value="cm">cm</option>
+                </select>
+              </label>
+              <label className="min-w-0 text-xs text-[var(--muted)]">
+                Genişlik
+                <NumberField
+                  className="mt-1"
+                  min={1}
+                  value={settings.customPaperWidth}
+                  onChange={(next) => onSettingsChange({ customPaperWidth: next })}
+                  label="Kağıt genişliği"
+                />
+              </label>
+              <label className="min-w-0 text-xs text-[var(--muted)]">
+                Yükseklik
+                <NumberField
+                  className="mt-1"
+                  min={1}
+                  value={settings.customPaperHeight}
+                  onChange={(next) => onSettingsChange({ customPaperHeight: next })}
+                  label="Kağıt yüksekliği"
+                />
+              </label>
+            </div>
+          ) : null}
+        </Section>
+      )}
 
-      <Section title="Kesim çerçevesi">
+      <Section id="frame-size" title={isPng ? "PNG ölçüsü" : "Kesim çerçevesi"}>
         <select
           className="field"
+          aria-label={isPng ? "PNG ölçüsü" : "Kesim çerçevesi ölçüsü"}
           value={settings.framePreset}
-          onChange={(event) => onSettingsChange({ framePreset: event.target.value as FramePresetId })}
+          onChange={(event) => {
+            const preset = event.target.value as FramePresetId;
+            if (preset === "custom") {
+              setCustomFrame(frameWidthCm, frameHeightCm);
+            } else {
+              onSettingsChange({ framePreset: preset });
+            }
+          }}
         >
           {Object.entries(FRAME_PRESETS).map(([id, preset]) => (
             <option key={id} value={id}>
@@ -284,106 +314,109 @@ export function Inspector({
           ))}
           <option value="custom">Özel</option>
         </select>
-        {settings.framePreset === "custom" ? (
-          <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-[1fr_1fr_auto]">
-            <input
-              className="field"
-              type="number"
-              min={1}
-              step={0.1}
-              value={settings.customFrameWidthCm}
-              onChange={(event) =>
-                onSettingsChange({ customFrameWidthCm: Number(event.target.value) })
-              }
-              aria-label="Çerçeve genişliği (cm)"
+        <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+          <label className="min-w-0 text-xs text-[var(--muted)]">
+            Genişlik (cm)
+            <NumberField
+              className="mt-1"
+              min={MIN_FRAME_CM}
+              max={MAX_FRAME_CM}
+              value={frameWidthCm}
+              onChange={(next) => setCustomFrame(next, frameHeightCm)}
+              label="Genişlik (cm)"
             />
-            <input
-              className="field"
-              type="number"
-              min={1}
-              step={0.1}
-              value={settings.customFrameHeightCm}
-              onChange={(event) =>
-                onSettingsChange({ customFrameHeightCm: Number(event.target.value) })
-              }
-              aria-label="Çerçeve yüksekliği (cm)"
+          </label>
+          <label className="min-w-0 text-xs text-[var(--muted)]">
+            Yükseklik (cm)
+            <NumberField
+              className="mt-1"
+              min={MIN_FRAME_CM}
+              max={MAX_FRAME_CM}
+              value={frameHeightCm}
+              onChange={(next) => setCustomFrame(frameWidthCm, next)}
+              label="Yükseklik (cm)"
             />
-            <button
-              type="button"
-              className="btn col-span-2 min-[380px]:col-span-1"
-              onClick={() =>
-                onSettingsChange({
-                  customFrameWidthCm: settings.customFrameHeightCm,
-                  customFrameHeightCm: settings.customFrameWidthCm,
-                })
-              }
-            >
-              W/H
-            </button>
-          </div>
-        ) : null}
-        <p className="text-xs text-[var(--muted)]">Çerçeve kağıdın ortasına yerleşir.</p>
+          </label>
+          <button
+            type="button"
+            className="btn"
+            title="Genişlik ve yüksekliği değiştir"
+            aria-label="Genişlik ve yüksekliği değiştir"
+            onClick={() => setCustomFrame(frameHeightCm, frameWidthCm)}
+          >
+            ⇄
+          </button>
+        </div>
+        {isPng ? (
+          <p className="text-xs text-[var(--muted)]">
+            Kağıtsız PNG · {pngPixels.width} × {pngPixels.height} px · {Math.round(pngPixels.dpi)} DPI
+          </p>
+        ) : (
+          <p className="text-xs text-[var(--muted)]">Çerçeve kağıdın ortasına yerleşir.</p>
+        )}
       </Section>
 
-      <Section title="Kenarlık">
-        <label className="flex items-center justify-between text-sm">
-          <span>Kesim çizgisi</span>
-          <input
-            type="checkbox"
-            checked={settings.borderEnabled}
-            onChange={(event) => onSettingsChange({ borderEnabled: event.target.checked })}
-          />
-        </label>
+      {isPng ? null : (
+        <Section title="Kenarlık">
+          <label className="flex items-center justify-between text-sm">
+            <span>Kesim çizgisi</span>
+            <input
+              type="checkbox"
+              checked={settings.borderEnabled}
+              onChange={(event) => onSettingsChange({ borderEnabled: event.target.checked })}
+            />
+          </label>
 
-        {settings.borderEnabled ? (
-          <div className="space-y-3">
-            <div className="grid grid-cols-3 gap-1">
-              {(Object.keys(BORDER_STYLES) as BorderStyle[]).map((style) => (
-                <button
-                  key={style}
-                  type="button"
-                  className={`btn min-h-10 px-1 text-xs ${
-                    settings.borderStyle === style ? "btn-primary" : ""
-                  }`}
-                  onClick={() => onSettingsChange({ borderStyle: style })}
-                >
-                  {BORDER_STYLES[style].label}
-                </button>
-              ))}
+          {settings.borderEnabled ? (
+            <div className="space-y-3">
+              <div className="grid grid-cols-3 gap-1">
+                {(Object.keys(BORDER_STYLES) as BorderStyle[]).map((style) => (
+                  <button
+                    key={style}
+                    type="button"
+                    className={`btn min-h-10 px-1 text-xs ${
+                      settings.borderStyle === style ? "btn-primary" : ""
+                    }`}
+                    onClick={() => onSettingsChange({ borderStyle: style })}
+                  >
+                    {BORDER_STYLES[style].label}
+                  </button>
+                ))}
+              </div>
+              <label className="block text-xs text-[var(--muted)]">
+                Kalınlık · {settings.borderThicknessPx}px
+                <input
+                  className="mt-2 w-full"
+                  type="range"
+                  min={0.5}
+                  max={4}
+                  step={0.5}
+                  value={settings.borderThicknessPx}
+                  onChange={(event) =>
+                    onSettingsChange({ borderThicknessPx: Number(event.target.value) })
+                  }
+                />
+              </label>
+              <label className="flex items-center justify-between text-sm">
+                Renk
+                <input
+                  type="color"
+                  value={settings.borderColor}
+                  onChange={(event) => onSettingsChange({ borderColor: event.target.value })}
+                />
+              </label>
+              <label className="flex items-center justify-between text-sm">
+                Köşe makasları
+                <input
+                  type="checkbox"
+                  checked={settings.cornerScissors}
+                  onChange={(event) => onSettingsChange({ cornerScissors: event.target.checked })}
+                />
+              </label>
             </div>
-            <label className="block text-xs text-[var(--muted)]">
-              Kalınlık · {settings.borderThicknessPx}px
-              <input
-                className="mt-2 w-full"
-                type="range"
-                min={0.5}
-                max={4}
-                step={0.5}
-                value={settings.borderThicknessPx}
-                onChange={(event) =>
-                  onSettingsChange({ borderThicknessPx: Number(event.target.value) })
-                }
-              />
-            </label>
-            <label className="flex items-center justify-between text-sm">
-              Renk
-              <input
-                type="color"
-                value={settings.borderColor}
-                onChange={(event) => onSettingsChange({ borderColor: event.target.value })}
-              />
-            </label>
-            <label className="flex items-center justify-between text-sm">
-              Köşe makasları
-              <input
-                type="checkbox"
-                checked={settings.cornerScissors}
-                onChange={(event) => onSettingsChange({ cornerScissors: event.target.checked })}
-              />
-            </label>
-          </div>
-        ) : null}
-      </Section>
+          ) : null}
+        </Section>
+      )}
 
       <Section title="Sığdırma">
         <div className="grid grid-cols-3 gap-1">

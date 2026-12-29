@@ -2,6 +2,7 @@ import type {
   BorderStyle,
   FitMode,
   FramePresetId,
+  OutputFormat,
   PaperPresetId,
   StudioSettings,
 } from "./types";
@@ -21,6 +22,14 @@ export const ACCEPTED_MIME_TYPES = [
 ] as const;
 
 export const EXPORT_DPI = 300;
+// Keeps PNG canvases within the limits of mobile browsers such as iOS Safari.
+export const MAX_PNG_PIXELS = 16_777_216;
+export const MAX_PNG_SIDE = 8192;
+
+export const OUTPUT_FORMATS: Record<OutputFormat, { label: string; hint: string }> = {
+  pdf: { label: "PDF", hint: "kağıtlı" },
+  png: { label: "PNG", hint: "kağıtsız" },
+};
 export const MM_PER_INCH = 25.4;
 export const PT_PER_INCH = 72;
 
@@ -59,6 +68,7 @@ export const FIT_MODES: Record<FitMode, { label: string; hint: string }> = {
 };
 
 export const DEFAULT_SETTINGS: StudioSettings = {
+  outputFormat: "pdf",
   paperPreset: "a4",
   customPaperUnit: "mm",
   customPaperWidth: 210,

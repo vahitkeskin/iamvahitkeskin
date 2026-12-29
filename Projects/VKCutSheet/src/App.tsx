@@ -34,7 +34,9 @@ export default function App() {
         <Header
           preference={theme.preference}
           onThemeChange={theme.setPreference}
-          onExportPdf={() => {
+          outputFormat={studio.settings.outputFormat}
+          onOutputFormatChange={(outputFormat) => studio.updateSettings({ outputFormat })}
+          onExport={() => {
             void studio.exportSelected();
           }}
           onExportZip={() => {
@@ -121,8 +123,8 @@ export default function App() {
                 void studio.exportImage(image);
               }
             }}
-            onExportCheckedPdfs={() => {
-              void studio.exportCheckedPdfs();
+            onExportCheckedFiles={() => {
+              void studio.exportCheckedFiles();
             }}
             onExportZip={() => {
               void studio.exportZip();
@@ -147,6 +149,17 @@ export default function App() {
               selectedId={studio.selectedId}
               onSelect={studio.setSelectedId}
               onPickFiles={openFilePicker}
+              onEditSize={() => {
+                setMobilePanel("files");
+                window.requestAnimationFrame(() => {
+                  const section = document.getElementById("frame-size");
+                  const panel = section?.closest("aside");
+                  if (section && panel) {
+                    panel.scrollTop +=
+                      section.getBoundingClientRect().top - panel.getBoundingClientRect().top - 12;
+                  }
+                });
+              }}
             />
             {studio.busyLabel || studio.status || studio.error ? (
               <div className="border-t border-[var(--line)] bg-[var(--panel)] px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm">

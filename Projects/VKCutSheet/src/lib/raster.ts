@@ -16,11 +16,12 @@ export async function rasterizeFittedImage(
   image: QueuedImage,
   frame: RectMm,
   fitMode: StudioSettings["fitMode"],
+  pixelSize?: { width: number; height: number },
 ): Promise<{ bytes: Uint8Array; fitted: FittedImageRect }> {
   const fitted = fitImageInFrame(image.width, image.height, frame, fitMode);
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(mmToPx(frame.widthMm, EXPORT_DPI)));
-  canvas.height = Math.max(1, Math.round(mmToPx(frame.heightMm, EXPORT_DPI)));
+  canvas.width = pixelSize?.width ?? Math.max(1, Math.round(mmToPx(frame.widthMm, EXPORT_DPI)));
+  canvas.height = pixelSize?.height ?? Math.max(1, Math.round(mmToPx(frame.heightMm, EXPORT_DPI)));
   const context = canvas.getContext("2d");
   if (!context) {
     throw new Error("Tuval oluşturulamadı.");
@@ -37,6 +38,8 @@ export async function rasterizeFittedImage(
   const drawW = fitted.widthMm * scaleX;
   const drawH = fitted.heightMm * scaleY;
 
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
   context.save();
   context.beginPath();
   context.rect(0, 0, canvas.width, canvas.height);
@@ -53,6 +56,9 @@ export async function rasterizeFittedImage(
       resolve(result);
     }, "image/png");
   });
+
+  canvas.width = 0;
+  canvas.height = 0;
 
   return {
     bytes: new Uint8Array(await blob.arrayBuffer()),

@@ -6,6 +6,7 @@ Canlı sürüm: [Projects/VKCutSheet/dist/index.html](https://vahitkeskin.github
 
 ## Özellikler
 
+- İki çıktı türü: seçilen kağıt üzerinde PDF veya kağıt olmadan belirlenen genişlik ve yükseklikte PNG
 - A4, A5, A3, Letter ve özel kağıt ölçüleri
 - Hazır ve özel kesim çerçeveleri, W/H değiştirme, otomatik ortalama
 - Kenarlık aç/kapa; kesikli, noktalı ve düz stiller
@@ -14,7 +15,7 @@ Canlı sürüm: [Projects/VKCutSheet/dist/index.html](https://vahitkeskin.github
 - Çoklu sürükle-bırak yükleme, EXIF yön düzeltme, saydamlığı beyaza bindirme
 - Kuyrukta tek tek veya toplu seçim; aynı kağıt, çerçeve, kenarlık ve sığdırma ayarları seçilenlerin hepsine uygulanır
 - Canlı önizleme, yakınlaştırma ve mm/cm kılavuzları
-- Tek PDF, seçilenleri tek tek PDF veya seçilenleri ZIP olarak indirme; seçilenleri yazdırma
+- Tek dosya, seçilenleri tek tek veya seçilenleri ZIP olarak PDF ya da PNG indirme; seçilenleri yazdırma
 - Açık / Kapalı / Sistem teması ve sade baskı yerleşimi
 - Android ve iOS telefon/tablet yerleşimi
 
@@ -32,4 +33,4 @@ npm run typecheck
 npm run build
 ```
 
-GitHub Pages için `dist/` klasörü yayınlanır. PDF dosya adları `imageHH.MM.SS.mmm.pdf` biçimindedir. Yazdırırken ölçeği %100 seçin.
+GitHub Pages için `dist/` klasörü yayınlanır. Dosya adları `imageHH.MM.SS.mmm.pdf` veya `imageHH.MM.SS.mmm.png` biçimindedir. PNG dosyaları 300 DPI ile üretilir ve ölçü bilgisini içinde taşır; çok büyük ölçülerde tarayıcı sınırları için çözünürlük düşürülür. Yazdırırken ölçeği %100 seçin.

@@ -64,6 +64,7 @@ export function readStoredSettings(): StudioSettings {
     }
 
     return {
+      outputFormat: parsed.outputFormat === "png" ? "png" : DEFAULT_SETTINGS.outputFormat,
       paperPreset: isPaperPreset(parsed.paperPreset) ? parsed.paperPreset : DEFAULT_SETTINGS.paperPreset,
       customPaperUnit: isLengthUnit(parsed.customPaperUnit)
         ? parsed.customPaperUnit

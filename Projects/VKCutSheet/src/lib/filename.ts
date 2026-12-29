@@ -4,7 +4,7 @@ function pad(value: number, size: number): string {
   return String(value).padStart(size, "0");
 }
 
-export function createPdfFilename(now = new Date()): string {
+export function createExportFilename(extension: "pdf" | "png", now = new Date()): string {
   let stamp = `${pad(now.getHours(), 2)}.${pad(now.getMinutes(), 2)}.${pad(now.getSeconds(), 2)}.${pad(now.getMilliseconds(), 3)}`;
 
   while (stamp === lastStamp) {
@@ -13,12 +13,7 @@ export function createPdfFilename(now = new Date()): string {
   }
 
   lastStamp = stamp;
-  return `image${stamp}.pdf`;
-}
-
-export function previewPdfFilename(now = new Date()): string {
-  const stamp = `${pad(now.getHours(), 2)}.${pad(now.getMinutes(), 2)}.${pad(now.getSeconds(), 2)}.${pad(now.getMilliseconds(), 3)}`;
-  return `image${stamp}.pdf`;
+  return `image${stamp}.${extension}`;
 }
 
 export function createZipFilename(now = new Date()): string {

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { OUTPUT_FORMATS } from "../constants";
 import {
   downloadBatchZip,
-  downloadSequentialPdfs,
-  downloadSinglePdf,
+  downloadSequentialExports,
+  downloadSingleExport,
   printSheets,
 } from "../lib/export";
 import {
@@ -29,8 +30,12 @@ export function useStudio() {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const paper = useMemo(() => resolvePaperSize(settings), [settings]);
   const frameSize = useMemo(() => resolveFrameSize(settings), [settings]);
+  const paper = useMemo(
+    () => (settings.outputFormat === "png" ? frameSize : resolvePaperSize(settings)),
+    [frameSize, settings],
+  );
+  const formatLabel = OUTPUT_FORMATS[settings.outputFormat].label;
   const frame = useMemo(() => centerFrame(paper, frameSize), [paper, frameSize]);
   const fits = useMemo(() => frameFitsPaper(paper, frameSize), [paper, frameSize]);
   const selected = queue.find((item) => item.id === selectedId) ?? queue[0] ?? null;
@@ -129,17 +134,17 @@ export function useStudio() {
   const exportImage = useCallback(
     async (image: QueuedImage) => {
       setError(null);
-      setBusyLabel("PDF hazırlanıyor…");
+      setBusyLabel(`${formatLabel} hazırlanıyor…`);
       try {
-        const filename = await downloadSinglePdf(image, settings);
+        const filename = await downloadSingleExport(image, settings);
         setStatus(`${filename} indirildi.`);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "PDF oluşturulamadı.");
+        setError(cause instanceof Error ? cause.message : `${formatLabel} oluşturulamadı.`);
       } finally {
         setBusyLabel(null);
       }
     },
-    [settings],
+    [formatLabel, settings],
   );
 
   const exportSelected = useCallback(async () => {
@@ -150,7 +155,7 @@ export function useStudio() {
     await exportImage(selected);
   }, [exportImage, selected]);
 
-  const exportCheckedPdfs = useCallback(async () => {
+  const exportCheckedFiles = useCallback(async () => {
     if (checkedImages.length === 0) {
       setError("Tek tek indirmek için en az bir görsel işaretleyin.");
       return;
@@ -163,18 +168,18 @@ export function useStudio() {
       return;
     }
     setError(null);
-    setBusyLabel("PDF'ler hazırlanıyor…");
+    setBusyLabel(`${formatLabel} dosyaları hazırlanıyor…`);
     try {
-      const filenames = await downloadSequentialPdfs(checkedImages, settings, (done, total) => {
-        setBusyLabel(`PDF'ler hazırlanıyor… ${done}/${total}`);
+      const filenames = await downloadSequentialExports(checkedImages, settings, (done, total) => {
+        setBusyLabel(`${formatLabel} dosyaları hazırlanıyor… ${done}/${total}`);
       });
-      setStatus(`${filenames.length} PDF tek tek indirildi.`);
+      setStatus(`${filenames.length} ${formatLabel} tek tek indirildi.`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "PDF'ler oluşturulamadı.");
+      setError(cause instanceof Error ? cause.message : `${formatLabel} dosyaları oluşturulamadı.`);
     } finally {
       setBusyLabel(null);
     }
-  }, [checkedImages, exportImage, settings]);
+  }, [checkedImages, exportImage, formatLabel, settings]);
 
   const exportZip = useCallback(async () => {
     if (checkedImages.length === 0) {
@@ -187,13 +192,13 @@ export function useStudio() {
       const filename = await downloadBatchZip(checkedImages, settings, (done, total) => {
         setBusyLabel(`ZIP hazırlanıyor… ${done}/${total}`);
       });
-      setStatus(`${filename} indirildi · ${checkedImages.length} sayfa.`);
+      setStatus(`${filename} indirildi · ${checkedImages.length} ${formatLabel}.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "ZIP oluşturulamadı.");
     } finally {
       setBusyLabel(null);
     }
-  }, [checkedImages, settings]);
+  }, [checkedImages, formatLabel, settings]);
 
   const printAll = useCallback(() => {
     if (checkedImages.length === 0) {
@@ -233,7 +238,7 @@ export function useStudio() {
     reorderImage,
     exportSelected,
     exportImage,
-    exportCheckedPdfs,
+    exportCheckedFiles,
     exportZip,
     printAll,
   };

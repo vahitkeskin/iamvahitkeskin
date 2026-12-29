@@ -46,6 +46,7 @@ export function SheetView({
   className,
   style,
 }: SheetViewProps) {
+  const isPng = settings.outputFormat === "png";
   const fitted = image
     ? fitImageInFrame(image.width, image.height, frame, settings.fitMode)
     : null;
@@ -59,7 +60,7 @@ export function SheetView({
         ...style,
       }}
     >
-      {showGuides ? (
+      {showGuides && !isPng ? (
         <>
           <div className="pointer-events-none absolute left-2 top-2 bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
             {paper.widthMm.toFixed(1)} × {paper.heightMm.toFixed(1)} mm
@@ -106,7 +107,7 @@ export function SheetView({
         )}
       </div>
 
-      {settings.borderEnabled ? (
+      {settings.borderEnabled && !isPng ? (
         <div
           className="pointer-events-none absolute"
           style={{
@@ -136,7 +137,13 @@ export function SheetView({
         </div>
       ) : null}
 
-      {showGuides ? (
+      {showGuides && isPng ? (
+        <div className="pointer-events-none absolute left-2 top-2 bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
+          PNG · {(frame.widthMm / 10).toFixed(1)} × {(frame.heightMm / 10).toFixed(1)} cm
+        </div>
+      ) : null}
+
+      {showGuides && !isPng ? (
         <div
           className="pointer-events-none absolute text-[10px] font-medium text-neutral-600"
           style={{

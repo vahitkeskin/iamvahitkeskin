@@ -1,9 +1,12 @@
-import type { ThemePreference } from "../types";
+import { OUTPUT_FORMATS } from "../constants";
+import type { OutputFormat, ThemePreference } from "../types";
 
 interface HeaderProps {
   preference: ThemePreference;
   onThemeChange: (preference: ThemePreference) => void;
-  onExportPdf: () => void;
+  outputFormat: OutputFormat;
+  onOutputFormatChange: (format: OutputFormat) => void;
+  onExport: () => void;
   onExportZip: () => void;
   onPrint: () => void;
   busy: boolean;
@@ -14,7 +17,9 @@ interface HeaderProps {
 export function Header({
   preference,
   onThemeChange,
-  onExportPdf,
+  outputFormat,
+  onOutputFormatChange,
+  onExport,
   onExportZip,
   onPrint,
   busy,
@@ -22,13 +27,15 @@ export function Header({
   hasSelection,
 }: HeaderProps) {
   return (
-    <header className="panel z-20 shrink-0 border-x-0 border-t-0 px-3 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-start justify-between gap-3">
+    <header className="panel z-20 shrink-0 border-x-0 border-t-0 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4 sm:py-3">
+      <div className="flex flex-col gap-2 sm:gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-lg font-semibold tracking-tight">VKCutSheet</h1>
             <p className="hidden text-sm text-[var(--muted)] sm:block">
-              Görseli kesim çerçeveli baskı sayfasına yerleştirin.
+              {outputFormat === "png"
+                ? "Görseli kağıtsız, istediğiniz ölçüde PNG hazırlayın."
+                : "Görseli kesim çerçeveli baskı sayfasına yerleştirin."}
             </p>
           </div>
           <label className="flex shrink-0 items-center gap-2 text-xs text-[var(--muted)]">
@@ -45,31 +52,60 @@ export function Header({
           </label>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 sm:flex">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={onExportPdf}
-            disabled={busy || !hasSelection}
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
+          <div
+            role="group"
+            aria-label="Çıktı türü"
+            className="grid grid-cols-2 overflow-hidden rounded-lg border border-[var(--line)] text-[13px] sm:text-sm"
           >
-            PDF indir
-          </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={onExportZip}
-            disabled={busy || checkedCount === 0}
-          >
-            {checkedCount > 1 ? `ZIP (${checkedCount})` : "ZIP indir"}
-          </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={onPrint}
-            disabled={busy || checkedCount === 0}
-          >
-            Yazdır
-          </button>
+            {(Object.keys(OUTPUT_FORMATS) as OutputFormat[]).map((format) => {
+              const active = outputFormat === format;
+              return (
+                <button
+                  key={format}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={busy}
+                  className={`min-h-9 px-3 font-semibold disabled:opacity-60 sm:min-h-10 ${
+                    active
+                      ? "bg-[var(--accent)] text-[var(--accent-text)]"
+                      : "bg-[var(--panel-strong)] text-[var(--muted)]"
+                  }`}
+                  onClick={() => onOutputFormatChange(format)}
+                >
+                  {OUTPUT_FORMATS[format].label}
+                  <span className="font-normal"> · {OUTPUT_FORMATS[format].hint}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="header-actions grid grid-cols-3 gap-2 sm:flex">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={onExport}
+              disabled={busy || !hasSelection}
+            >
+              {OUTPUT_FORMATS[outputFormat].label} indir
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={onExportZip}
+              disabled={busy || checkedCount === 0}
+            >
+              {checkedCount > 1 ? `ZIP (${checkedCount})` : "ZIP indir"}
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={onPrint}
+              disabled={busy || checkedCount === 0}
+            >
+              Yazdır
+            </button>
+          </div>
         </div>
       </div>
     </header>

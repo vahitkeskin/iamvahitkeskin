@@ -1,8 +1,9 @@
 import JSZip from "jszip";
 import type { QueuedImage, SizeMm, StudioSettings } from "../types";
-import { createPdfFilename, createZipFilename } from "./filename";
+import { createExportFilename, createZipFilename } from "./filename";
 import { centerFrame, frameFitsPaper, resolveFrameSize, resolvePaperSize } from "./layout";
 import { buildSheetPdf } from "./pdf";
+import { renderFramePng } from "./png";
 import { rasterizeFittedImage } from "./raster";
 
 function copyBytes(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
@@ -33,27 +34,39 @@ export function downloadBlob(blob: Blob, filename: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
-export async function renderSheetPdf(
-  image: QueuedImage,
-  settings: StudioSettings,
-): Promise<{ bytes: Uint8Array; filename: string }> {
-  const paper = resolvePaperSize(settings);
+interface RenderedExport {
+  bytes: Uint8Array;
+  filename: string;
+  mimeType: string;
+}
+
+async function renderExport(image: QueuedImage, settings: StudioSettings): Promise<RenderedExport> {
   const frameSize = resolveFrameSize(settings);
+  if (settings.outputFormat === "png") {
+    const bytes = await renderFramePng(image, frameSize, settings.fitMode);
+    return { bytes, filename: createExportFilename("png"), mimeType: "image/png" };
+  }
+
+  const paper = resolvePaperSize(settings);
   if (!frameFitsPaper(paper, frameSize)) {
     throw new Error("Kesim çerçevesi seçilen kağıda sığmıyor.");
   }
   const frame = centerFrame(paper, frameSize);
   const raster = await rasterizeFittedImage(image, frame, settings.fitMode);
   const bytes = await buildSheetPdf(raster.bytes, paper, frame, settings);
-  return { bytes, filename: createPdfFilename() };
+  return { bytes, filename: createExportFilename("pdf"), mimeType: "application/pdf" };
 }
 
-export async function downloadSinglePdf(
+function downloadExport(result: RenderedExport): void {
+  downloadBlob(new Blob([copyBytes(result.bytes)], { type: result.mimeType }), result.filename);
+}
+
+export async function downloadSingleExport(
   image: QueuedImage,
   settings: StudioSettings,
 ): Promise<string> {
-  const result = await renderSheetPdf(image, settings);
-  downloadBlob(new Blob([copyBytes(result.bytes)], { type: "application/pdf" }), result.filename);
+  const result = await renderExport(image, settings);
+  downloadExport(result);
   return result.filename;
 }
 
@@ -64,7 +77,7 @@ export async function downloadBatchZip(
 ): Promise<string> {
   const zip = new JSZip();
   for (const [index, image] of images.entries()) {
-    const result = await renderSheetPdf(image, settings);
+    const result = await renderExport(image, settings);
     zip.file(result.filename, copyBytes(result.bytes));
     onProgress?.(index + 1, images.length);
   }
@@ -80,15 +93,15 @@ function wait(ms: number): Promise<void> {
   });
 }
 
-export async function downloadSequentialPdfs(
+export async function downloadSequentialExports(
   images: QueuedImage[],
   settings: StudioSettings,
   onProgress?: (done: number, total: number) => void,
 ): Promise<string[]> {
   const filenames: string[] = [];
   for (const [index, image] of images.entries()) {
-    const result = await renderSheetPdf(image, settings);
-    downloadBlob(new Blob([copyBytes(result.bytes)], { type: "application/pdf" }), result.filename);
+    const result = await renderExport(image, settings);
+    downloadExport(result);
     filenames.push(result.filename);
     onProgress?.(index + 1, images.length);
     if (index < images.length - 1) {

@@ -115,6 +115,41 @@ textarea {
   color: var(--danger);
 }
 
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-strong);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+@media (max-width: 639px) {
+  .header-actions .btn {
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 359px) {
+  .chip {
+    padding: 4px 5px;
+    font-size: 11px;
+  }
+}
+
 .field {
   width: 100%;
   border-radius: 8px;
