@@ -8,11 +8,11 @@ import {
   MIN_FRAME_CM,
   PAPER_PRESETS,
 } from "../constants";
+import { useI18n } from "../i18n/I18nProvider";
 import { resolveFileFormat, resolveFrameSize } from "../lib/layout";
 import { resolvePngPixelSize } from "../lib/png";
 import { mmToCm } from "../lib/units";
 import type {
-  BorderStyle,
   FileFormat,
   FitMode,
   FramePresetId,
@@ -21,6 +21,7 @@ import type {
   QueuedImage,
   StudioSettings,
 } from "../types";
+import { Dimension, dimensionText, ltr } from "./Dimension";
 import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
 
@@ -94,6 +95,13 @@ export function Inspector({
   onExportCheckedFiles,
   className,
 }: InspectorProps) {
+  const { t, language } = useI18n();
+  const rtl = language === "ar";
+  const fitLabels: Record<FitMode, { label: string; hint: string }> = {
+    fill: { label: t.fitFill, hint: t.fitFillHint },
+    cover: { label: t.fitCover, hint: t.fitCoverHint },
+    contain: { label: t.fitContain, hint: t.fitContainHint },
+  };
   const checkedCount = checkedIds.length;
   const paperless = settings.outputFormat === "png";
   const fileFormat = resolveFileFormat(settings);
@@ -116,7 +124,7 @@ export function Inspector({
       className={`glass scroll-soft flex w-full flex-col gap-5 overflow-y-auto p-3 md:h-full md:w-[300px] md:shrink-0 lg:w-[340px] lg:p-4 ${className ?? ""}`}
     >
       <Section
-        title={queue.length > 0 ? `Görseller · ${checkedCount}/${queue.length}` : "Görseller"}
+        title={queue.length > 0 ? `${t.images} · ${ltr(`${checkedCount}/${queue.length}`, rtl)}` : t.images}
         className={queue.length === 0 ? "md:hidden" : ""}
         action={
           multiple ? (
@@ -125,7 +133,7 @@ export function Inspector({
               className="px-1 text-xs font-semibold text-[var(--accent)]"
               onClick={onToggleAllChecked}
             >
-              {allChecked ? "Seçimi kaldır" : "Tümünü seç"}
+              {allChecked ? t.clearSelection : t.selectAll}
             </button>
           ) : null
         }
@@ -139,8 +147,8 @@ export function Inspector({
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
               <Icon name="image" size={20} />
             </span>
-            <span className="text-sm font-semibold">Dosya seç</span>
-            <span className="hint">PNG, JPG, WEBP, BMP · sürükleyip bırakabilirsiniz</span>
+            <span className="text-sm font-semibold">{t.pickFile}</span>
+            <span className="hint">{t.pickHint}</span>
           </button>
         ) : (
           <>
@@ -179,11 +187,11 @@ export function Inspector({
                         className="check"
                         checked={checked}
                         onChange={() => onToggleChecked(item.id)}
-                        aria-label={`${item.name} seç`}
+                        aria-label={t.selectImage(item.name)}
                       />
                       <button
                         type="button"
-                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                        className="flex min-w-0 flex-1 items-center gap-2.5 text-start"
                         onClick={() => onSelect(item.id)}
                       >
                         <img
@@ -192,9 +200,11 @@ export function Inspector({
                           className="h-10 w-10 shrink-0 rounded-xl object-cover"
                         />
                         <span className="min-w-0">
-                          <span className="block truncate text-sm font-medium">{item.name}</span>
+                          <span className="block truncate text-sm font-medium">
+                            <bdi>{item.name}</bdi>
+                          </span>
                           <span className="hint block">
-                            {item.width} × {item.height} px
+                            <Dimension width={item.width} height={item.height} unit={t.px} />
                           </span>
                         </span>
                       </button>
@@ -202,13 +212,13 @@ export function Inspector({
                         type="button"
                         className="icon-btn icon-btn-ghost icon-btn-danger"
                         onClick={() => onRemove(item.id)}
-                        aria-label={`${item.name} kaldır`}
-                        title="Kaldır"
+                        aria-label={t.removeImage(item.name)}
+                        title={t.remove}
                       >
                         <Icon name="trash" size={16} />
                       </button>
                     </div>
-                    <div className="mt-2 flex items-center gap-1.5 pl-8">
+                    <div className="mt-2 flex items-center gap-1.5 ps-8">
                       {downloadFormats.map((format) => (
                         <button
                           key={format}
@@ -216,21 +226,21 @@ export function Inspector({
                           className="chip"
                           onClick={() => onExportImage(item.id, format)}
                           disabled={busy}
-                          aria-label={`${item.name} ${FILE_FORMATS[format]} indir`}
+                          aria-label={t.downloadImage(item.name, FILE_FORMATS[format])}
                         >
                           <Icon name="download" size={13} />
                           {FILE_FORMATS[format]}
                         </button>
                       ))}
                       {multiple ? (
-                        <span className="ml-auto flex">
+                        <span className="ms-auto flex">
                           <button
                             type="button"
                             className="icon-btn icon-btn-ghost h-8 w-8"
                             onClick={() => onReorder(index, index - 1)}
                             disabled={index === 0}
-                            aria-label={`${item.name} yukarı taşı`}
-                            title="Yukarı"
+                            aria-label={t.moveImageUp(item.name)}
+                            title={t.moveUp}
                           >
                             <Icon name="up" size={16} />
                           </button>
@@ -239,8 +249,8 @@ export function Inspector({
                             className="icon-btn icon-btn-ghost h-8 w-8"
                             onClick={() => onReorder(index, index + 1)}
                             disabled={index === queue.length - 1}
-                            aria-label={`${item.name} aşağı taşı`}
-                            title="Aşağı"
+                            aria-label={t.moveImageDown(item.name)}
+                            title={t.moveDown}
                           >
                             <Icon name="down" size={16} />
                           </button>
@@ -253,14 +263,14 @@ export function Inspector({
             </ul>
             <button type="button" className="btn btn-tinted w-full" onClick={onPickFiles}>
               <Icon name="plus" size={16} />
-              Dosya ekle
+              {t.addFile}
             </button>
             {multiple ? (
               <div className="space-y-2 border-t border-[var(--line)] pt-3">
                 {paperless ? (
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm">Toplu indirme</span>
-                    <div role="group" aria-label="Toplu indirme türü" className="segmented w-32">
+                    <span className="text-sm">{t.batchDownload}</span>
+                    <div role="group" aria-label={t.batchType} className="segmented w-32">
                       {downloadFormats.map((format) => (
                         <button
                           key={format}
@@ -278,12 +288,12 @@ export function Inspector({
                 ) : null}
                 <button
                   type="button"
-                  className="btn w-full text-[13px]"
+                  className="btn w-full whitespace-normal text-center text-[13px]"
                   onClick={onExportCheckedFiles}
                   disabled={busy || checkedCount === 0}
                 >
                   <Icon name="download" size={15} />
-                  Seçilenleri tek tek {formatLabel} indir
+                  {t.downloadEach(formatLabel)}
                 </button>
               </div>
             ) : null}
@@ -292,23 +302,27 @@ export function Inspector({
       </Section>
 
       {paperless ? null : (
-        <Section title="Kağıt">
+        <Section title={t.paper}>
           <select
             className="field"
-            aria-label="Kağıt ölçüsü"
+            aria-label={t.paperSize}
             value={settings.paperPreset}
             onChange={(event) => onSettingsChange({ paperPreset: event.target.value as PaperPresetId })}
           >
             {Object.entries(PAPER_PRESETS).map(([id, preset]) => (
               <option key={id} value={id}>
-                {preset.label}
+                {`${ltr(preset.label, rtl)} (${
+                  id === "letter"
+                    ? dimensionText(8.5, 11, t.inch, rtl)
+                    : dimensionText(preset.widthMm, preset.heightMm, t.mm, rtl)
+                })`}
               </option>
             ))}
-            <option value="custom">Özel (cm/mm)</option>
+            <option value="custom">{t.customPaper}</option>
           </select>
           {settings.paperPreset === "custom" ? (
             <div className="grid grid-cols-[76px_1fr_1fr] items-end gap-2">
-              <Labeled label="Birim">
+              <Labeled label={t.unit}>
                 <select
                   className="field"
                   value={settings.customPaperUnit}
@@ -316,24 +330,24 @@ export function Inspector({
                     onSettingsChange({ customPaperUnit: event.target.value as LengthUnit })
                   }
                 >
-                  <option value="mm">mm</option>
-                  <option value="cm">cm</option>
+                  <option value="mm">{t.mm}</option>
+                  <option value="cm">{t.cm}</option>
                 </select>
               </Labeled>
-              <Labeled label="Genişlik">
+              <Labeled label={t.width}>
                 <NumberField
                   min={1}
                   value={settings.customPaperWidth}
                   onChange={(next) => onSettingsChange({ customPaperWidth: next })}
-                  label="Kağıt genişliği"
+                  label={t.paperWidth}
                 />
               </Labeled>
-              <Labeled label="Yükseklik">
+              <Labeled label={t.height}>
                 <NumberField
                   min={1}
                   value={settings.customPaperHeight}
                   onChange={(next) => onSettingsChange({ customPaperHeight: next })}
-                  label="Kağıt yüksekliği"
+                  label={t.paperHeight}
                 />
               </Labeled>
             </div>
@@ -341,8 +355,8 @@ export function Inspector({
         </Section>
       )}
 
-      <Section id="frame-size" title={paperless ? "Kağıtsız ölçü" : "Kesim ölçüsü"}>
-        <div role="group" aria-label="Hazır ölçüler" className="grid grid-cols-4 gap-1.5">
+      <Section id="frame-size" title={paperless ? t.paperlessSize : t.cutSize}>
+        <div role="group" aria-label={t.presets} className="grid grid-cols-4 gap-1.5">
           {(Object.keys(FRAME_PRESETS) as Array<Exclude<FramePresetId, "custom">>).map((id) => (
             <button
               key={id}
@@ -351,7 +365,7 @@ export function Inspector({
               className={`chip px-1 text-[11px] ${settings.framePreset === id ? "chip-active" : ""}`}
               onClick={() => onSettingsChange({ framePreset: id })}
             >
-              {FRAME_PRESETS[id].label.replace(" cm", "")}
+              <Dimension width={FRAME_PRESETS[id].widthCm} height={FRAME_PRESETS[id].heightCm} />
             </button>
           ))}
           <button
@@ -360,66 +374,71 @@ export function Inspector({
             className={`chip col-span-2 px-1 text-[11px] ${settings.framePreset === "custom" ? "chip-active" : ""}`}
             onClick={() => setCustomFrame(frameWidthCm, frameHeightCm)}
           >
-            Özel
+            {t.custom}
           </button>
         </div>
         <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-          <Labeled label="Genişlik (cm)">
+          <Labeled label={t.widthCm}>
             <NumberField
               min={MIN_FRAME_CM}
               max={MAX_FRAME_CM}
               value={frameWidthCm}
               onChange={(next) => setCustomFrame(next, frameHeightCm)}
-              label="Genişlik (cm)"
+              label={t.widthCm}
             />
           </Labeled>
           <button
             type="button"
             className="icon-btn mb-[3px]"
-            title="Genişlik ve yüksekliği değiştir"
-            aria-label="Genişlik ve yüksekliği değiştir"
+            title={t.swap}
+            aria-label={t.swap}
             onClick={() => setCustomFrame(frameHeightCm, frameWidthCm)}
           >
             <Icon name="swap" size={16} />
           </button>
-          <Labeled label="Yükseklik (cm)">
+          <Labeled label={t.heightCm}>
             <NumberField
               min={MIN_FRAME_CM}
               max={MAX_FRAME_CM}
               value={frameHeightCm}
               onChange={(next) => setCustomFrame(frameWidthCm, next)}
-              label="Yükseklik (cm)"
+              label={t.heightCm}
             />
           </Labeled>
         </div>
         <p className="hint">
-          {paperless
-            ? `${pngPixels.width} × ${pngPixels.height} px · ${Math.round(pngPixels.dpi)} DPI`
-            : "Görsel kağıdın ortasına yerleşir."}
+          {paperless ? (
+            <>
+              <Dimension width={pngPixels.width} height={pngPixels.height} unit={t.px} /> ·{" "}
+              <bdi dir="ltr">{Math.round(pngPixels.dpi)} DPI</bdi>
+            </>
+          ) : (
+            t.centered
+          )}
         </p>
       </Section>
 
-      <Section title="Yerleşim">
-        <div role="group" aria-label="Yerleşim" className="segmented">
-          {(Object.keys(FIT_MODES) as FitMode[]).map((mode) => (
+      <Section title={t.fit}>
+        <div role="group" aria-label={t.fit} className="segmented">
+          {FIT_MODES.map((mode) => (
             <button
               key={mode}
               type="button"
               aria-pressed={settings.fitMode === mode}
               onClick={() => onSettingsChange({ fitMode: mode })}
-              title={FIT_MODES[mode].hint}
+              title={fitLabels[mode].hint}
             >
-              {FIT_MODES[mode].label}
+              {fitLabels[mode].label}
             </button>
           ))}
         </div>
-        <p className="hint">{FIT_MODES[settings.fitMode].hint}</p>
+        <p className="hint">{fitLabels[settings.fitMode].hint}</p>
       </Section>
 
       {paperless ? null : (
-        <Section title="Kenarlık">
+        <Section title={t.border}>
           <label className="flex items-center justify-between gap-3 text-sm">
-            <span>Kesim çizgisi</span>
+            <span>{t.cutLine}</span>
             <input
               type="checkbox"
               role="switch"
@@ -431,22 +450,22 @@ export function Inspector({
 
           {settings.borderEnabled ? (
             <div className="space-y-3 border-t border-[var(--line)] pt-3">
-              <div role="group" aria-label="Çizgi stili" className="segmented">
-                {(Object.keys(BORDER_STYLES) as BorderStyle[]).map((style) => (
+              <div role="group" aria-label={t.lineStyle} className="segmented">
+                {BORDER_STYLES.map((style) => (
                   <button
                     key={style}
                     type="button"
                     aria-pressed={settings.borderStyle === style}
                     onClick={() => onSettingsChange({ borderStyle: style })}
                   >
-                    {BORDER_STYLES[style].label}
+                    {t[style]}
                   </button>
                 ))}
               </div>
               <label className="block">
                 <span className="flex justify-between text-sm">
-                  Kalınlık
-                  <span className="text-[var(--muted)]">{settings.borderThicknessPx} px</span>
+                  {t.thickness}
+                  <span className="text-[var(--muted)]">{settings.borderThicknessPx} {t.px}</span>
                 </span>
                 <input
                   className="mt-2 w-full"
@@ -461,7 +480,7 @@ export function Inspector({
                 />
               </label>
               <label className="flex items-center justify-between text-sm">
-                Renk
+                {t.color}
                 <input
                   type="color"
                   value={settings.borderColor}
@@ -469,7 +488,7 @@ export function Inspector({
                 />
               </label>
               <label className="flex items-center justify-between gap-3 text-sm">
-                Köşe makasları
+                {t.scissors}
                 <input
                   type="checkbox"
                   role="switch"

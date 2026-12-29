@@ -17,6 +17,7 @@ Canlı sürüm: [Projects/VKCutSheet/dist/index.html](https://vahitkeskin.github
 - Canlı önizleme, yakınlaştırma ve mm/cm kılavuzları
 - Tek dosya, seçilenleri tek tek veya seçilenleri ZIP olarak PDF ya da PNG indirme; seçilenleri yazdırma
 - Açık / Koyu / Sistem teması, cam görünümlü arayüz ve hafif renkli animasyonlu arka plan
+- Türkçe, İngilizce ve Arapça dil desteği; varsayılan dil cihaz dilidir, desteklenmiyorsa İngilizce kullanılır
 - Android ve iOS telefon/tablet yerleşimi
 
 ## Kurulum

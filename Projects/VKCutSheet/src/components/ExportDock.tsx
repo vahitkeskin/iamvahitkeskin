@@ -1,4 +1,5 @@
 import { FILE_FORMATS } from "../constants";
+import { useI18n } from "../i18n/I18nProvider";
 import type { FileFormat } from "../types";
 import { Icon, type IconName } from "./Icon";
 
@@ -55,12 +56,13 @@ export function ExportDock({
   onExportZip,
   onPrint,
 }: ExportDockProps) {
+  const { t } = useI18n();
   if (fileCount === 0) {
     return (
       <div className="glass shrink-0 p-2 md:hidden">
         <button type="button" className="btn btn-primary min-h-12 w-full text-[15px]" onClick={onPickFiles}>
           <Icon name="image" />
-          Dosya seç
+          {t.pickFile}
         </button>
       </div>
     );
@@ -73,8 +75,8 @@ export function ExportDock({
     <div className="glass flex shrink-0 items-stretch gap-1 p-1.5 min-[360px]:gap-1.5 min-[360px]:p-2 md:mx-auto md:max-w-full md:flex-wrap md:justify-center md:gap-2">
       <DockAction
         icon="plus"
-        label="Ekle"
-        ariaLabel="Dosya ekle"
+        label={t.add}
+        ariaLabel={t.addFile}
         onClick={onPickFiles}
         className="btn-tinted md:hidden"
       />
@@ -82,30 +84,30 @@ export function ExportDock({
         <button
           key={format}
           type="button"
-          className={`btn min-h-12 min-w-0 flex-1 flex-col gap-0.5 px-1 text-[11px] min-[360px]:text-[13px] md:min-h-11 md:flex-none md:flex-row md:gap-1.5 md:px-5 md:text-sm ${
+          className={`btn min-h-12 min-w-0 flex-1 flex-col gap-0.5 px-1 text-[11px] min-[360px]:text-xs md:min-h-11 md:flex-none md:flex-row md:gap-1.5 md:px-5 md:text-sm ${
             index === 0 ? "btn-primary" : "btn-tinted"
           }`}
           onClick={() => onExport(format)}
           disabled={busy}
-          aria-label={`${FILE_FORMATS[format]} indir`}
+          aria-label={t.downloadFormat(FILE_FORMATS[format])}
         >
           <Icon name="download" size={16} />
-          {FILE_FORMATS[format]} indir
+          <span className="whitespace-normal text-center leading-tight">{t.downloadFormat(FILE_FORMATS[format])}</span>
         </button>
       ))}
       {fileCount > 1 ? (
         <DockAction
           icon="archive"
           label={zipLabel}
-          ariaLabel={`${zipLabel} indir (${checkedCount})`}
+          ariaLabel={t.zipDownload(zipLabel, checkedCount)}
           onClick={onExportZip}
           disabled={busy || checkedCount === 0}
         />
       ) : null}
       <DockAction
         icon="print"
-        label="Yazdır"
-        ariaLabel="Yazdır"
+        label={t.print}
+        ariaLabel={t.print}
         onClick={onPrint}
         disabled={busy || checkedCount === 0}
       />

@@ -1,3 +1,4 @@
+import { AppError } from "../i18n/errors";
 import { ACCEPTED_EXTENSIONS, ACCEPTED_MIME_TYPES } from "../constants";
 import type { QueuedImage } from "../types";
 
@@ -25,7 +26,7 @@ function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (!blob) {
-        reject(new Error("Görsel işlenemedi."));
+        reject(new AppError((t) => t.imageProcessFailed));
         return;
       }
       resolve(blob);
@@ -41,7 +42,7 @@ export async function processImageBlob(source: Blob, name: string): Promise<Queu
   const context = canvas.getContext("2d");
   if (!context) {
     bitmap.close();
-    throw new Error("Tuval oluşturulamadı.");
+    throw new AppError((t) => t.canvasFailed);
   }
 
   context.fillStyle = "#ffffff";
@@ -62,7 +63,7 @@ export async function processImageBlob(source: Blob, name: string): Promise<Queu
 
 export async function processImageFile(file: File): Promise<QueuedImage> {
   if (!isAcceptedImage(file)) {
-    throw new Error(`${file.name} desteklenmeyen bir dosya türü.`);
+    throw new AppError((t) => t.unsupportedFile(file.name));
   }
   return processImageBlob(file, file.name);
 }

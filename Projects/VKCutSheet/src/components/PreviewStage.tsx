@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "../i18n/I18nProvider";
 import { resolvePngPixelSize } from "../lib/png";
 import type { QueuedImage, RectMm, SizeMm, StudioSettings, ZoomMode } from "../types";
+import { Dimension, dimensionText } from "./Dimension";
 import { Icon } from "./Icon";
 import { SheetView } from "./SheetView";
 
@@ -39,11 +41,15 @@ export function PreviewStage({
   onPickFiles,
   onEditSize,
 }: PreviewStageProps) {
+  const { t, language } = useI18n();
+  const rtl = language === "ar";
   const stageRef = useRef<HTMLDivElement>(null);
   const [fitScale, setFitScale] = useState(0.45);
   const paperless = settings.outputFormat === "png";
   const pngPixels = resolvePngPixelSize(frame);
-  const frameLabel = `${formatCm(frame.widthMm)} × ${formatCm(frame.heightMm)} cm`;
+  const frameWidth = formatCm(frame.widthMm);
+  const frameHeight = formatCm(frame.heightMm);
+  const frameLabel = dimensionText(frameWidth, frameHeight, t.cm, rtl);
 
   useEffect(() => {
     const node = stageRef.current;
@@ -77,30 +83,34 @@ export function PreviewStage({
     .find((step) => typeof step === "number" && step < scale - 0.001) ?? (zoom !== "fit" && fitScale < scale ? "fit" : undefined);
 
   return (
-    <section aria-label="Önizleme" className="flex min-h-0 flex-1 flex-col gap-2">
+    <section aria-label={t.preview} className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex shrink-0 items-center justify-between gap-2">
         <button
           type="button"
           className="glass-pill flex min-h-9 min-w-0 items-center gap-1.5 px-3 text-xs font-semibold"
           onClick={onEditSize}
-          aria-label={`Ölçüyü değiştir: ${frameLabel}`}
+          aria-label={t.editSize(frameLabel)}
         >
           <Icon name="ruler" size={14} />
-          <span className="truncate">{frameLabel}</span>
+          <span className="truncate">
+            <Dimension width={frameWidth} height={frameHeight} unit={t.cm} />
+          </span>
           <span className="hidden font-normal text-[var(--muted)] lg:inline">
             ·{" "}
-            {paperless
-              ? `${pngPixels.width} × ${pngPixels.height} px`
-              : `${Math.round(paper.widthMm)} × ${Math.round(paper.heightMm)} mm kağıt`}
+            {paperless ? (
+              <Dimension width={pngPixels.width} height={pngPixels.height} unit={t.px} />
+            ) : (
+              t.paperOf(dimensionText(Math.round(paper.widthMm), Math.round(paper.heightMm), t.mm, rtl))
+            )}
           </span>
         </button>
-        <div role="group" aria-label="Yakınlaştırma" className="glass-pill flex shrink-0 items-center p-0.5">
+        <div role="group" aria-label={t.zoom} dir="ltr" className="glass-pill flex shrink-0 items-center p-0.5">
           <button
             type="button"
             className="flex h-8 w-8 items-center justify-center rounded-full text-base font-semibold disabled:opacity-30"
             onClick={() => onZoomChange(zoomOut ?? zoom)}
             disabled={zoomOut === undefined}
-            aria-label="Uzaklaştır"
+            aria-label={t.zoomOut}
           >
             −
           </button>
@@ -108,17 +118,17 @@ export function PreviewStage({
             type="button"
             className="min-h-8 min-w-12 rounded-full px-1 text-xs font-semibold tabular-nums"
             onClick={() => onZoomChange("fit")}
-            aria-label={`Yakınlaştırma %${Math.round(scale * 100)}. Ekrana sığdır`}
-            title="Ekrana sığdır"
+            aria-label={t.zoomLevel(Math.round(scale * 100))}
+            title={t.zoomFit}
           >
-            %{Math.round(scale * 100)}
+            {t.percent(Math.round(scale * 100))}
           </button>
           <button
             type="button"
             className="flex h-8 w-8 items-center justify-center rounded-full text-base font-semibold disabled:opacity-30"
             onClick={() => onZoomChange(zoomIn ?? zoom)}
             disabled={zoomIn === undefined}
-            aria-label="Yakınlaştır"
+            aria-label={t.zoomIn}
           >
             +
           </button>
@@ -127,12 +137,12 @@ export function PreviewStage({
 
       {!fits ? (
         <p className="glass-pill shrink-0 rounded-2xl px-4 py-2 text-center text-xs font-medium text-[var(--danger)]">
-          Ölçü seçilen kağıda sığmıyor. Ölçüyü küçültün veya kağıdı büyütün.
+          {t.doesNotFit}
         </p>
       ) : null}
 
       <div className="relative min-h-0 flex-1">
-        <div ref={stageRef} className="scroll-soft flex h-full overflow-auto p-3 sm:p-6">
+        <div ref={stageRef} dir="ltr" className="scroll-soft flex h-full overflow-auto p-3 sm:p-6">
           <div
             className="m-auto shrink-0"
             style={{
@@ -155,12 +165,12 @@ export function PreviewStage({
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
             <div className="glass pointer-events-auto flex max-w-64 flex-col items-center gap-2 px-5 py-4 text-center">
               <button type="button" className="text-sm font-semibold" onClick={onPickFiles}>
-                Başlamak için görsel seçin
+                {t.startHint}
               </button>
-              <p className="hint hidden md:block">Görselleri bu pencereye sürükleyip bırakabilirsiniz.</p>
+              <p className="hint hidden md:block">{t.dragHint}</p>
               <button type="button" className="btn btn-primary mt-1 hidden md:inline-flex" onClick={onPickFiles}>
                 <Icon name="image" size={16} />
-                Dosya seç
+                {t.pickFile}
               </button>
             </div>
           </div>
@@ -189,8 +199,8 @@ export function PreviewStage({
             type="button"
             className="icon-btn hidden h-10 w-10 md:inline-flex"
             onClick={onPickFiles}
-            aria-label="Dosya ekle"
-            title="Dosya ekle"
+            aria-label={t.addFile}
+            title={t.addFile}
           >
             <Icon name="plus" />
           </button>

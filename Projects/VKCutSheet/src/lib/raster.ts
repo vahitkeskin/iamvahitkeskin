@@ -1,3 +1,4 @@
+import { AppError } from "../i18n/errors";
 import { EXPORT_DPI } from "../constants";
 import type { FittedImageRect, QueuedImage, RectMm, StudioSettings } from "../types";
 import { fitImageInFrame } from "./layout";
@@ -7,7 +8,7 @@ function loadHtmlImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("Görsel okunamadı."));
+    image.onerror = () => reject(new AppError((t) => t.imageReadFailed));
     image.src = url;
   });
 }
@@ -24,7 +25,7 @@ export async function rasterizeFittedImage(
   canvas.height = pixelSize?.height ?? Math.max(1, Math.round(mmToPx(frame.heightMm, EXPORT_DPI)));
   const context = canvas.getContext("2d");
   if (!context) {
-    throw new Error("Tuval oluşturulamadı.");
+    throw new AppError((t) => t.canvasFailed);
   }
 
   context.fillStyle = "#ffffff";
@@ -50,7 +51,7 @@ export async function rasterizeFittedImage(
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((result) => {
       if (!result) {
-        reject(new Error("Sayfa görseli üretilemedi."));
+        reject(new AppError((t) => t.renderFailed));
         return;
       }
       resolve(result);

@@ -14,6 +14,7 @@ const PATHS = {
   scissors: "M6 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM8.1 8.1 20 20M14.5 9.5 20 4M8.1 15.9 12 12",
   ruler: "M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2",
   close: "M6 6l12 12M18 6 6 18",
+  check: "m5 12 5 5 9-10",
 } as const;
 
 export type IconName = keyof typeof PATHS;

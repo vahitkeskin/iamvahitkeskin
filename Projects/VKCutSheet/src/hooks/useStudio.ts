@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FILE_FORMATS } from "../constants";
+import { errorMessage, type Message } from "../i18n/errors";
+import { useI18n } from "../i18n/I18nProvider";
 import {
   downloadBatchZip,
   downloadSequentialExports,
@@ -21,15 +23,22 @@ import {
 import { persistSettings, readStoredSettings } from "../lib/settings";
 import type { FileFormat, QueuedImage, StudioSettings, ZoomMode } from "../types";
 
+function useMessageState() {
+  const [message, setMessage] = useState<Message | null>(null);
+  const set = useCallback((next: Message | null) => setMessage(() => next), []);
+  return [message, set] as const;
+}
+
 export function useStudio() {
+  const { t } = useI18n();
   const [settings, setSettings] = useState<StudioSettings>(() => readStoredSettings());
   const [queue, setQueue] = useState<QueuedImage[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const [zoom, setZoom] = useState<ZoomMode>("fit");
-  const [busyLabel, setBusyLabel] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [busyLabel, setBusyLabel] = useMessageState();
+  const [status, setStatus] = useMessageState();
+  const [error, setError] = useMessageState();
 
   const frameSize = useMemo(() => resolveFrameSize(settings), [settings]);
   const paper = useMemo(
@@ -80,15 +89,15 @@ export function useStudio() {
       return;
     }
     setError(null);
-    setBusyLabel("Görseller işleniyor…");
+    setBusyLabel((m) => m.processing);
     const accepted: QueuedImage[] = [];
-    const failures: string[] = [];
+    const failures: Message[] = [];
 
     for (const file of files) {
       try {
         accepted.push(await processImageFile(file));
       } catch (cause) {
-        failures.push(cause instanceof Error ? cause.message : `${file.name} eklenemedi.`);
+        failures.push(errorMessage(cause, (m) => m.imageReadFailed));
       }
     }
 
@@ -96,14 +105,11 @@ export function useStudio() {
       setQueue((current) => [...current, ...accepted]);
       setCheckedIds((current) => [...current, ...accepted.map((item) => item.id)]);
       setSelectedId((current) => current ?? accepted[0]?.id ?? null);
-      setStatus(
-        accepted.length === 1
-          ? "1 görsel kuyruğa eklendi."
-          : `${accepted.length} görsel kuyruğa eklendi. Aynı kesim ayarları hepsine uygulanır.`,
-      );
+      setStatus((m) => m.added(accepted.length));
     }
     if (failures.length > 0) {
-      setError(failures[0] ?? "Bazı dosyalar eklenemedi.");
+      const failure = failures[0];
+      setError(failure ?? ((m) => m.imageReadFailed));
     }
     setBusyLabel(null);
   }, []);
@@ -151,12 +157,12 @@ export function useStudio() {
         format && settings.outputFormat === "png" ? { ...settings, paperlessFormat: format } : settings;
       const label = FILE_FORMATS[resolveFileFormat(exportSettings)];
       setError(null);
-      setBusyLabel(`${label} hazırlanıyor…`);
+      setBusyLabel((m) => m.preparing(label));
       try {
         const filename = await downloadSingleExport(image, exportSettings);
-        setStatus(`${filename} indirildi.`);
+        setStatus((m) => m.downloaded(filename));
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : `${label} oluşturulamadı.`);
+        setError(errorMessage(cause, (m) => m.createFailed(label)));
       } finally {
         setBusyLabel(null);
       }
@@ -166,7 +172,7 @@ export function useStudio() {
 
   const exportSelected = useCallback(async (format?: FileFormat) => {
     if (!selected) {
-      setError("Dışa aktarmak için bir görsel seçin.");
+      setError((m) => m.needImage);
       return;
     }
     await exportImage(selected, format);
@@ -174,7 +180,7 @@ export function useStudio() {
 
   const exportCheckedFiles = useCallback(async () => {
     if (checkedImages.length === 0) {
-      setError("Tek tek indirmek için en az bir görsel işaretleyin.");
+      setError((m) => m.needCheckedEach);
       return;
     }
     if (checkedImages.length === 1) {
@@ -185,14 +191,14 @@ export function useStudio() {
       return;
     }
     setError(null);
-    setBusyLabel(`${formatLabel} dosyaları hazırlanıyor…`);
+    setBusyLabel((m) => m.preparingMany(formatLabel));
     try {
       const filenames = await downloadSequentialExports(checkedImages, settings, (done, total) => {
-        setBusyLabel(`${formatLabel} dosyaları hazırlanıyor… ${done}/${total}`);
+        setBusyLabel((m) => `${m.preparingMany(formatLabel)} \u2066${done}/${total}\u2069`);
       });
-      setStatus(`${filenames.length} ${formatLabel} tek tek indirildi.`);
+      setStatus((m) => m.downloadedEach(filenames.length, formatLabel));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : `${formatLabel} dosyaları oluşturulamadı.`);
+      setError(errorMessage(cause, (m) => m.createManyFailed(formatLabel)));
     } finally {
       setBusyLabel(null);
     }
@@ -200,18 +206,18 @@ export function useStudio() {
 
   const exportZip = useCallback(async () => {
     if (checkedImages.length === 0) {
-      setError("ZIP için en az bir görsel işaretleyin.");
+      setError((m) => m.needCheckedZip);
       return;
     }
     setError(null);
-    setBusyLabel("ZIP hazırlanıyor…");
+    setBusyLabel((m) => m.preparingZip);
     try {
       const filename = await downloadBatchZip(checkedImages, settings, (done, total) => {
-        setBusyLabel(`ZIP hazırlanıyor… ${done}/${total}`);
+        setBusyLabel((m) => `${m.preparingZip} \u2066${done}/${total}\u2069`);
       });
-      setStatus(`${filename} indirildi · ${checkedImages.length} ${formatLabel}.`);
+      setStatus((m) => m.downloadedZip(filename, checkedImages.length, formatLabel));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "ZIP oluşturulamadı.");
+      setError(errorMessage(cause, (m) => m.zipFailed));
     } finally {
       setBusyLabel(null);
     }
@@ -219,11 +225,11 @@ export function useStudio() {
 
   const printAll = useCallback(() => {
     if (checkedImages.length === 0) {
-      setError("Yazdırmak için en az bir görsel işaretleyin.");
+      setError((m) => m.needCheckedPrint);
       return;
     }
     if (!fits) {
-      setError("Kesim çerçevesi seçilen kağıda sığmıyor.");
+      setError((m) => m.frameTooLarge);
       return;
     }
     printSheets(paper);
@@ -247,9 +253,9 @@ export function useStudio() {
     frame,
     frameSize,
     fits,
-    busyLabel,
-    status,
-    error,
+    busyLabel: busyLabel?.(t) ?? null,
+    status: status?.(t) ?? null,
+    error: error?.(t) ?? null,
     dismissMessage,
     appendImages,
     removeImage,

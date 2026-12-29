@@ -27,9 +27,9 @@ export const EXPORT_DPI = 300;
 export const MAX_PNG_PIXELS = 16_777_216;
 export const MAX_PNG_SIDE = 8192;
 
-export const OUTPUT_FORMATS: Record<OutputFormat, { label: string; hint: string }> = {
-  pdf: { label: "Kağıtlı", hint: "PDF" },
-  png: { label: "Kağıtsız", hint: "PNG/PDF" },
+export const OUTPUT_FORMATS: Record<OutputFormat, string> = {
+  pdf: "PDF",
+  png: "PNG/PDF",
 };
 
 export const FILE_FORMATS: Record<FileFormat, string> = {
@@ -43,35 +43,27 @@ export const PAPER_PRESETS: Record<
   Exclude<PaperPresetId, "custom">,
   { label: string; widthMm: number; heightMm: number }
 > = {
-  a4: { label: "A4 (210 × 297 mm)", widthMm: 210, heightMm: 297 },
-  a5: { label: "A5 (148 × 210 mm)", widthMm: 148, heightMm: 210 },
-  a3: { label: "A3 (297 × 420 mm)", widthMm: 297, heightMm: 420 },
-  letter: { label: "Letter (8.5 × 11 in)", widthMm: 215.9, heightMm: 279.4 },
+  a4: { label: "A4", widthMm: 210, heightMm: 297 },
+  a5: { label: "A5", widthMm: 148, heightMm: 210 },
+  a3: { label: "A3", widthMm: 297, heightMm: 420 },
+  letter: { label: "Letter", widthMm: 215.9, heightMm: 279.4 },
 };
 
 export const FRAME_PRESETS: Record<
   Exclude<FramePresetId, "custom">,
-  { label: string; widthCm: number; heightCm: number }
+  { widthCm: number; heightCm: number }
 > = {
-  "20x20": { label: "20 × 20 cm", widthCm: 20, heightCm: 20 },
-  "10x15": { label: "10 × 15 cm", widthCm: 10, heightCm: 15 },
-  "15x15": { label: "15 × 15 cm", widthCm: 15, heightCm: 15 },
-  "13x18": { label: "13 × 18 cm", widthCm: 13, heightCm: 18 },
-  "9x13": { label: "9 × 13 cm", widthCm: 9, heightCm: 13 },
-  "10x10": { label: "10 × 10 cm", widthCm: 10, heightCm: 10 },
+  "20x20": { widthCm: 20, heightCm: 20 },
+  "10x15": { widthCm: 10, heightCm: 15 },
+  "15x15": { widthCm: 15, heightCm: 15 },
+  "13x18": { widthCm: 13, heightCm: 18 },
+  "9x13": { widthCm: 9, heightCm: 13 },
+  "10x10": { widthCm: 10, heightCm: 10 },
 };
 
-export const BORDER_STYLES: Record<BorderStyle, { label: string; preview: string }> = {
-  dashed: { label: "Kesikli", preview: "- - - - - -" },
-  dotted: { label: "Noktalı", preview: "· · · · · ·" },
-  solid: { label: "Düz", preview: "───────" },
-};
+export const BORDER_STYLES: BorderStyle[] = ["dashed", "dotted", "solid"];
 
-export const FIT_MODES: Record<FitMode, { label: string; hint: string }> = {
-  fill: { label: "Doldur", hint: "Görsel ölçüye tam yayılır." },
-  cover: { label: "Kapla", hint: "Oran korunur, taşan kenarlar kırpılır." },
-  contain: { label: "Sığdır", hint: "Görselin tamamı oranı korunarak sığar." },
-};
+export const FIT_MODES: FitMode[] = ["fill", "cover", "contain"];
 
 export const DEFAULT_SETTINGS: StudioSettings = {
   outputFormat: "pdf",

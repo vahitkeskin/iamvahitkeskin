@@ -20,4 +20,14 @@
   root.classList.toggle("dark", dark);
   root.dataset.theme = preference;
   root.style.colorScheme = dark ? "dark" : "light";
+
+  var supported = ["tr", "en", "ar"];
+  var language = (navigator.language || "").toLowerCase().split(/[-_]/)[0];
+  if (supported.indexOf(language) === -1) language = "en";
+  try {
+    var storedLanguage = localStorage.getItem("vkcutsheet-language");
+    if (supported.indexOf(storedLanguage) !== -1) language = storedLanguage;
+  } catch (error) {}
+  root.lang = language;
+  root.dir = language === "ar" ? "rtl" : "ltr";
 })();

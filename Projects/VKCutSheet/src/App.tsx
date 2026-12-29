@@ -8,6 +8,7 @@ import { PreviewStage } from "./components/PreviewStage";
 import { SheetView } from "./components/SheetView";
 import { useStudio } from "./hooks/useStudio";
 import { useTheme } from "./hooks/useTheme";
+import { useI18n } from "./i18n/I18nProvider";
 import { centerFrame, resolveFileFormat, resolveFrameSize } from "./lib/layout";
 
 type MobilePanel = "preview" | "files";
@@ -17,6 +18,7 @@ function hasFiles(event: DragEvent): boolean {
 }
 
 export default function App() {
+  const { t } = useI18n();
   const theme = useTheme();
   const studio = useStudio();
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>("preview");
@@ -115,14 +117,14 @@ export default function App() {
           }}
         />
 
-        <div role="tablist" aria-label="Görünüm" className="segmented shrink-0 md:hidden">
+        <div role="tablist" aria-label={t.view} className="segmented shrink-0 md:hidden">
           <button
             type="button"
             role="tab"
             aria-selected={mobilePanel === "preview"}
             onClick={() => setMobilePanel("preview")}
           >
-            Önizleme
+            {t.preview}
           </button>
           <button
             type="button"
@@ -130,7 +132,7 @@ export default function App() {
             aria-selected={mobilePanel === "files"}
             onClick={() => setMobilePanel("files")}
           >
-            {fileCount > 0 ? `Dosyalar (${fileCount})` : "Dosyalar"}
+            {fileCount > 0 ? `${t.files} (${fileCount})` : t.files}
           </button>
         </div>
 
@@ -196,7 +198,7 @@ export default function App() {
                       type="button"
                       className="text-[var(--muted)]"
                       onClick={studio.dismissMessage}
-                      aria-label="Mesajı kapat"
+                      aria-label={t.closeMessage}
                     >
                       <Icon name="close" size={14} />
                     </button>
@@ -226,12 +228,12 @@ export default function App() {
 
         {dragging ? (
           <div className="pointer-events-none absolute inset-3 z-30 flex items-center justify-center rounded-[28px] border-2 border-dashed border-[var(--accent)] bg-[var(--accent-soft)] backdrop-blur-sm">
-            <p className="glass-pill px-5 py-3 text-sm font-semibold">Görselleri buraya bırakın</p>
+            <p className="glass-pill px-5 py-3 text-sm font-semibold">{t.dropHere}</p>
           </div>
         ) : null}
       </div>
 
-      <div className="print-root">
+      <div className="print-root" dir="ltr">
         {studio.checkedImages.map((image) => (
           <SheetView
             key={image.id}

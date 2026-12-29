@@ -1,3 +1,4 @@
+import { AppError } from "../i18n/errors";
 import JSZip from "jszip";
 import type { QueuedImage, SizeMm, StudioSettings } from "../types";
 import { createExportFilename, createZipFilename } from "./filename";
@@ -69,7 +70,7 @@ async function renderExport(image: QueuedImage, settings: StudioSettings): Promi
 
   const paper = resolvePaperSize(settings);
   if (!frameFitsPaper(paper, frameSize)) {
-    throw new Error("Kesim çerçevesi seçilen kağıda sığmıyor.");
+    throw new AppError((t) => t.frameTooLarge);
   }
   const frame = centerFrame(paper, frameSize);
   const raster = await rasterizeFittedImage(image, frame, settings.fitMode);
